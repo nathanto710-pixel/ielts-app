@@ -453,6 +453,23 @@ mark.kw{background:#ffe066}
 :root[data-theme="dark"] mark.tv{background:#d9c8ff}:root[data-theme="dark"] .tapword{background:#ffe066}:root[data-theme="dark"] .dict .vi{background:#ffe9a8;color:#111}
 mark.uh-y{background:#ffe066}mark.uh-b{background:#a8d8ff}
 
+/* highlight kinds: reader yellow/blue fill, evidence = green box with underline, test vocab = purple underline */
+mark.uh-y{background:#ffe873}
+mark.uh-b{background:#bfe3ff}
+mark.uh.has-note{box-shadow:inset 0 -2px 0 #c77700}
+mark.ev{background:#d3f5dd!important;outline:none!important;box-shadow:inset 0 -3px 0 #1a8f4c,0 0 0 2px #1a8f4c;border-radius:3px;color:#111!important;animation:evp 1.2s ease-out 2}
+mark.ev.ev-old{box-shadow:inset 0 -3px 0 #1a8f4c;animation:none}
+mark.uh mark.ev,mark.ev mark.uh{background:inherit}
+.hlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink);margin:8px 0 4px;align-items:center}
+.hlegend span{display:inline-flex;align-items:center;gap:5px}
+.hlegend i{display:inline-block;width:22px;height:13px;border-radius:3px}
+.hlegend .lg-y{background:#ffe873}.hlegend .lg-b{background:#bfe3ff}
+.hlegend .lg-ev{background:#d3f5dd;box-shadow:inset 0 -3px 0 #1a8f4c,0 0 0 2px #1a8f4c}
+.hlegend .lg-tv{background:var(--c-v-s);border-bottom:2px solid var(--c-v)}
+.hlegend .lg-k{flex-basis:100%;font-size:12.5px}
+.undochip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#1d2433;color:#fff;border-radius:999px;padding:8px 10px 8px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px}
+.undochip button{background:#fff;color:#1d2433;border:none;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -634,10 +651,37 @@ function wrapRange(range,cls,id){ // wrap every text node piece in the range
   nodes.forEach(t=>{let st=t===range.startContainer?range.startOffset:0,en=t===range.endContainer?range.endOffset:t.textContent.length;if(en<=st)return;
     let mid=t;if(st>0)mid=t.splitText(st);if(en-st<mid.textContent.length)mid.splitText(en-st);
     const m=document.createElement("mark");m.className=cls;if(id)m.dataset.aid=id;mid.parentNode.insertBefore(m,mid);m.appendChild(mid)})}
-function applyAnno(box){const scope=box.dataset.anno;if(!scope)return;
+const wsq=x=>String(x||"").replace(/\s+/g," ").trim();
+function annoLegend(box){const prev=box.previousElementSibling;if(prev&&prev.classList.contains("hlegend"))return;
+  box.insertAdjacentHTML("beforebegin",'<div class="hlegend"><span><i class="lg-y"></i>Bạn tô vàng</span><span><i class="lg-b"></i>Bạn tô xanh</span><span><i class="lg-ev"></i>Bằng chứng đáp án</span><span><i class="lg-tv"></i>Từ vựng của đề</span><span class="lg-k">Bôi đen chữ để tô · bấm chỗ đã tô để sửa/xoá · ⌘Z / Ctrl+Z để hoàn tác</span></div>')}
+function applyAnno(box){const scope=box.dataset.anno;if(!scope)return;annoLegend(box);
   box.querySelectorAll("mark.uh").forEach(m=>m.replaceWith(...m.childNodes));box.normalize();
-  for(const a of store.get(annoKey(scope),[])){const p=box.querySelector(`p[data-pk="${a.p}"]`);if(!p)continue;const r=rangeFromOffsets(p,a.s,a.e);if(!r)continue;
-    wrapRange(r,"uh uh-"+(a.c||"y")+(a.note?" has-note":""),a.id)}}
+  const list=store.get(annoKey(scope),[]);let dirty=false;const keep=[];
+  for(const a of list){const p=box.querySelector(`p[data-pk="${a.p}"]`);if(!p){keep.push(a);continue}
+    const txt=p.textContent;let st=a.s,en=a.e;
+    if(a.t&&wsq(txt.slice(st,en)).slice(0,190)!==wsq(a.t).slice(0,190)){ // text moved or changed: find it again
+      const j=txt.indexOf(a.t);if(j<0){dirty=true;continue}
+      st=j;en=j+Math.max(a.t.length,a.e-a.s);a.s=st;a.e=en;dirty=true}
+    keep.push(a);const r=rangeFromOffsets(p,st,en);if(!r)continue;
+    wrapRange(r,"uh uh-"+(a.c||"y")+(a.note?" has-note":""),a.id)}
+  if(dirty)store.set(annoKey(scope),keep)}
+/* undo / redo for highlights and notes */
+const annoHist={undo:[],redo:[]};
+function annoSave(scope,next,label){annoHist.undo.push({scope,list:store.get(annoKey(scope),[]),label});if(annoHist.undo.length>50)annoHist.undo.shift();annoHist.redo=[];
+  store.set(annoKey(scope),next);reapplyScope(scope);undoChip(label)}
+function reapplyScope(scope){$$(`[data-anno="${CSS.escape(scope)}"]`).forEach(applyAnno)}
+function annoStep(dir){const from=dir<0?annoHist.undo:annoHist.redo,to=dir<0?annoHist.redo:annoHist.undo;const h=from.pop();if(!h){toast(dir<0?"Không còn gì để hoàn tác":"Không còn gì để làm lại");return}
+  to.push({scope:h.scope,list:store.get(annoKey(h.scope),[]),label:h.label});store.set(annoKey(h.scope),h.list);reapplyScope(h.scope);notePop.hidden=true;
+  undoChip(dir<0?"Đã hoàn tác":"Đã làm lại",true)}
+const undoEl=document.createElement("div");undoEl.className="undochip";undoEl.hidden=true;document.body.appendChild(undoEl);let undoT=null;
+function undoChip(label,after){undoEl.innerHTML=`<span>${esc(label)}</span><button type="button" data-u="-1">↶ Hoàn tác</button>${annoHist.redo.length?'<button type="button" data-u="1">↷ Làm lại</button>':""}`;
+  undoEl.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>undoEl.hidden=true,6000)}
+undoEl.addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(b)annoStep(+b.dataset.u)});
+document.addEventListener("keydown",e=>{if(!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=="z"||e.altKey)return;
+  const a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return; // let text boxes keep their own undo
+  if(!$("[data-anno]")&&!annoHist.undo.length&&!annoHist.redo.length)return;
+  e.preventDefault();annoStep(e.shiftKey?1:-1)});
+document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="y"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){e.preventDefault();annoStep(1)}});
 function selInPassage(){const sel=getSelection();if(!sel||sel.isCollapsed||!String(sel).trim())return null;
   const r=sel.getRangeAt(0);const el=n=>n.nodeType===1?n:n.parentElement;
   const p1=el(r.startContainer).closest("[data-pk]"),p2=el(r.endContainer).closest("[data-pk]");
@@ -651,9 +695,11 @@ document.addEventListener("mouseup",()=>setTimeout(hlCheck,10));
 hlb.addEventListener("mousedown",e=>e.preventDefault());
 hlb.addEventListener("click",e=>{const btn=e.target.closest("[data-hc]");if(!btn||!hlRange)return;const {r,p,box}=hlRange;
   const [s,en]=textOffsets(p,r);if(en<=s)return;const c=btn.dataset.hc==="b"?"b":"y";
-  const list=store.get(annoKey(box.dataset.anno),[]);const id="a"+Date.now().toString(36);
-  const item={id,p:p.dataset.pk,s,e:en,c,t:r.toString().slice(0,200)};list.push(item);store.set(annoKey(box.dataset.anno),list);
-  getSelection().removeAllRanges();hlb.hidden=true;hlRange=null;applyAnno(box);
+  const scope=box.dataset.anno;const old=store.get(annoKey(scope),[]);const id="a"+Date.now().toString(36);
+  let S=s,E=en,notes=[];const list=old.filter(a=>{if(a.p===p.dataset.pk&&a.s<E&&a.e>S){S=Math.min(S,a.s);E=Math.max(E,a.e);if(a.note)notes.push(a.note);return false}return true});
+  const full=p.textContent.slice(S,E);
+  const item={id,p:p.dataset.pk,s:S,e:E,c,t:full.slice(0,200)};if(notes.length)item.note=notes.join(" | ");list.push(item);
+  getSelection().removeAllRanges();hlb.hidden=true;hlRange=null;annoSave(scope,list,btn.dataset.hc==="n"?"Đã thêm ghi chú":"Đã tô");
   if(btn.dataset.hc==="n"){const m=box.querySelector(`mark[data-aid="${id}"]`);m&&openNote(m)}});
 function openNote(m){const box=m.closest("[data-anno]");const scope=box.dataset.anno;const list=store.get(annoKey(scope),[]);const a=list.find(x=>x.id===m.dataset.aid);if(!a)return;
   const b=m.getBoundingClientRect();
@@ -664,7 +710,7 @@ function openNote(m){const box=m.closest("[data-anno]");const scope=box.dataset.
   const ta=notePop.querySelector("textarea");
   notePop.onclick=ev=>{const k=ev.target.dataset&&ev.target.dataset.np;if(!k)return;const L=store.get(annoKey(scope),[]);const i=L.findIndex(x=>x.id===a.id);if(i<0)return;
     if(k==="save")L[i].note=ta.value.trim();if(k==="y"||k==="b")L[i].c=k;if(k==="del")L.splice(i,1);
-    if(k!=="close")store.set(annoKey(scope),L);notePop.hidden=true;applyAnno(box)}}
+    notePop.hidden=true;if(k!=="close")annoSave(scope,L,{save:"Đã lưu ghi chú",y:"Đã đổi màu",b:"Đã đổi màu",del:"Đã xoá tô"}[k]);else applyAnno(box)}}
 document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.uh");if(m&&getSelection().isCollapsed){e.stopImmediatePropagation();e.preventDefault();openNote(m);return}
   if(!notePop.hidden&&!e.target.closest(".notepop"))notePop.hidden=true},true);
 
@@ -681,6 +727,7 @@ function showEvidence(q,loc){
     const j=flat.indexOf(nq);if(j>=0){idx=map[j];const endI=map[j+nq.length-1]+1;const r=rangeFromOffsets(hit,idx,endI);r&&wrapRange(r,"ev")}}
   else{const r=rangeFromOffsets(hit,idx,idx+q.length);r&&wrapRange(r,"ev")}
   const m=hit.querySelector("mark.ev")||hit;m.scrollIntoView({behavior:"smooth",block:"center"});
+  clearTimeout(showEvidence.t);showEvidence.t=setTimeout(()=>$$("mark.ev").forEach(x=>x.classList.add("ev-old")),8000);
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ev]");if(!b)return;e.preventDefault();showEvidence(b.dataset.ev,b.dataset.loc)});
 function evHTML(evs){return (evs||[]).filter(Boolean).map(e=>`<div class="evline"><span class="evk">📌 ${esc(e.loc||"")}</span> <q>${esc(e.q)}</q> <button type="button" class="linkbtn" data-ev="${esc(e.q)}" data-loc="${esc(e.loc||"")}">Xem trong bài →</button></div>`).join("")}
@@ -950,15 +997,25 @@ function renderWeek(n){
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
   $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=6",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
-  $$("[data-check]").forEach(b=>b.addEventListener("click",()=>check(b.dataset.check,u,n)));
+  $$("[data-check]").forEach(b=>b.addEventListener("click",()=>{check(b.dataset.check,u,n);const c=store.get("uchk:"+n,[]);if(!c.includes(b.dataset.check)){c.push(b.dataset.check);store.set("uchk:"+n,c)}}));
+  // keep every answer typed in this unit, so going back to an earlier step shows it again
+  {const UA="uans:"+n,ua=store.get(UA,{});
+   const fields=()=>["s-gap","s-para","s-gram","s-read","s-listen"].flatMap(id=>{const sec=document.getElementById(id);if(!sec)return [];
+     return [...sec.querySelectorAll("input.gap,select.gap,textarea,input[type=radio]")].filter(el=>!["dLang","dRate","essay"].includes(el.id)).map((el,i)=>({el,k:id+":"+(el.type==="radio"?el.name:i)}))});
+   fields().forEach(({el,k})=>{const v=ua[k];if(v==null)return;if(el.type==="radio")el.checked=el.value===v;else el.value=v});
+   const save=e=>{const t=e.target;const f=fields().find(x=>x.el===t);if(!f)return;const d=store.get(UA,{});if(t.type==="radio"){if(t.checked)d[f.k]=t.value}else if(t.value)d[f.k]=t.value;else delete d[f.k];store.set(UA,d)};
+   app.addEventListener("input",save);app.addEventListener("change",save);
+   const off=()=>{app.removeEventListener("input",save);app.removeEventListener("change",save);removeEventListener("hashchange",off)};addEventListener("hashchange",off);
+   store.get("uchk:"+n,[]).forEach(k=>{try{check(k,u,n,true)}catch(e){}});
+   $$("[data-anno]").forEach(applyAnno)}
 }
 
 const norm=s=>String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9$%'.\s-]/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
-function setOut(key,ok,total,week){saveAttempt({kind:"week",ref:`w${String(week).padStart(2,"0")}:${key}`,skill:{vocab:"V",gap:"V",para:"V",gram:"G",read:"R",listen:"L"}[key]||"V",score:ok,total});const el=$(`[data-out="${key}"]`);if(el){el.textContent=`${ok}/${total} đúng`;el.classList.toggle("low",ok/total<0.7)}
-  const sc=store.get("score:"+week,{});sc[key]=[ok,total];store.set("score:"+week,sc)}
-function check(kind,u,week){
-  if(kind==="gap"){$$("#gapList .why").forEach(w=>w.hidden=false);let ok=0;const ins=$$("#gapList input");ins.forEach(i=>{const good=i.dataset.ans.split("|").some(a=>norm(i.value)===norm(a));ok+=good;i.classList.toggle("ok",good);i.classList.toggle("bad",!good);i.nextElementSibling.nextElementSibling;const fb=i.closest("li").querySelector(".fb");fb.innerHTML=good?"":`<span class="fix">→ ${esc(i.dataset.ans)}</span>`});setOut("gap",ok,ins.length,week)}
-  if(kind==="para"){$$("#s-para .why").forEach(w=>w.hidden=false);let ok=0;const ss=$$('#s-para select[data-ans]');ss.forEach(s=>{const good=s.value===s.dataset.ans;ok+=good;s.classList.toggle("ok",good);s.classList.toggle("bad",!good);s.closest("li").querySelector(".fb").innerHTML=good?"":`<span class="fix">→ ${esc(u.paraphrase[+s.dataset.ans].b)}</span>`});setOut("para",ok,ss.length,week)}
+function setOut(key,ok,total,week,quiet){if(!quiet)saveAttempt({kind:"week",ref:`w${String(week).padStart(2,"0")}:${key}`,skill:{vocab:"V",gap:"V",para:"V",gram:"G",read:"R",listen:"L"}[key]||"V",score:ok,total});const el=$(`[data-out="${key}"]`);if(el){el.textContent=`${ok}/${total} đúng`;el.classList.toggle("low",ok/total<0.7)}
+  if(quiet)return;const sc=store.get("score:"+week,{});sc[key]=[ok,total];store.set("score:"+week,sc)}
+function check(kind,u,week,quiet){
+  if(kind==="gap"){$$("#gapList .why").forEach(w=>w.hidden=false);let ok=0;const ins=$$("#gapList input");ins.forEach(i=>{const good=i.dataset.ans.split("|").some(a=>norm(i.value)===norm(a));ok+=good;i.classList.toggle("ok",good);i.classList.toggle("bad",!good);i.nextElementSibling.nextElementSibling;const fb=i.closest("li").querySelector(".fb");fb.innerHTML=good?"":`<span class="fix">→ ${esc(i.dataset.ans)}</span>`});setOut("gap",ok,ins.length,week,quiet)}
+  if(kind==="para"){$$("#s-para .why").forEach(w=>w.hidden=false);let ok=0;const ss=$$('#s-para select[data-ans]');ss.forEach(s=>{const good=s.value===s.dataset.ans;ok+=good;s.classList.toggle("ok",good);s.classList.toggle("bad",!good);s.closest("li").querySelector(".fb").innerHTML=good?"":`<span class="fix">→ ${esc(u.paraphrase[+s.dataset.ans].b)}</span>`});setOut("para",ok,ss.length,week,quiet)}
   if(kind==="read"){
     const sec=$("#s-read");let ok=0,total=0;
     $$("select.gap, input.gap",sec).forEach(el=>{total++;let good,ans=el.dataset.ans,show=ans;
@@ -968,9 +1025,9 @@ function check(kind,u,week){
       if(fb)fb.innerHTML=good?'<span class="good">✓</span>':`<span class="fix">→ ${esc(show)}</span>`});
     $$("[data-mcq]",sec).forEach(fb=>{total++;const li=fb.closest("li");const c=li.querySelector("input:checked");const good=c&&c.value===fb.dataset.mcq;ok+=!!good;fb.innerHTML=good?'<span class="good">✓ Đúng</span>':`<span class="fix">→ Đáp án ${LET[+fb.dataset.pos]}</span>`});
     $$(".why",sec).forEach(w=>w.hidden=false);
-    setOut("read",ok,total,week);
+    setOut("read",ok,total,week,quiet);
   }
-  if(kind==="listen"){let ok=0;u.dictation.forEach((d,i)=>{const ta=$(`[data-dtext="${i}"]`);const res=diffWords(d,ta.value);ok+=res.perfect;$(`[data-dout="${i}"]`).innerHTML=res.html});setOut("listen",ok,u.dictation.length,week)}
+  if(kind==="listen"){let ok=0;u.dictation.forEach((d,i)=>{const ta=$(`[data-dtext="${i}"]`);const res=diffWords(d,ta.value);ok+=res.perfect;$(`[data-dout="${i}"]`).innerHTML=res.html});setOut("listen",ok,u.dictation.length,week,quiet)}
 }
 function diffWords(ref,got){
   const tok=s=>s.split(/\s+/).filter(Boolean);
@@ -1340,7 +1397,7 @@ function renderTest(id,pn){
   const t=findTest(id); if(!t){location.hash="#de";return}
   const k=t.kind==="listening"?"L":"R"; const secs=k==="L"?t.parts:t.passages;
   if(pn&&!secs[pn-1]){location.hash="#de-"+id;return}
-  const idx=pn?[pn-1]:secs.map((_,i)=>i); const full=!pn; const skey=`ans:${id}${pn?"-p"+pn:""}`;
+  const idx=pn?[pn-1]:secs.map((_,i)=>i); const full=!pn; const skey=`ans:${id}`;
   const au=AUD[id]||null;
   let h=`<div class="stack" data-sk="${k}"><div class="row" style="justify-content:space-between"><a href="#de">← Tất cả đề</a>
     <span class="row">${secs.map((_,i)=>`<a class="btn sm ${pn===i+1?"pri":""}" href="#de-${id}-p${i+1}">${k==="L"?"Part":"Passage"} ${i+1}</a>`).join("")}<a class="btn sm ${full?"pri":""}" href="#de-${id}">Full đề</a></span></div>
@@ -1368,11 +1425,13 @@ function renderTest(id,pn){
   $$("[data-anno]",root).forEach(applyAnno);
   $$(".group",root).forEach((el,i)=>{const g=groups[i];if(!g)return;const tip=tipsHTML(typeKey(g,t.kind));if(tip){const ins=el.querySelector(".ginstr");(ins||el.firstChild).insertAdjacentHTML("afterend",tip)}});
   // restore draft
-  const draft=store.get(skey,{});
+  let draft=store.get(skey,null)||{};
+  {let mig=false;secs.forEach((_,i)=>{const o=store.get(`ans:${id}-p${i+1}`,null);if(o&&typeof o==="object"){for(const q in o)if(draft[q]==null)draft[q]=o[q];store.set(`ans:${id}-p${i+1}`,null);mig=true}});if(mig)store.set(skey,draft)}
   $$("[data-q]",root).forEach(el=>{const v=draft[el.dataset.q];if(v==null)return;if(el.type==="radio")el.checked=el.value===v;else el.value=v});
   $$("[data-multi]",root).forEach(c=>{const v=draft["m"+c.dataset.multi];c.checked=!!(v&&v.includes(+c.value))});
   const total=groups.reduce((a,g)=>a+g.nums[1]-g.nums[0]+1,0);
-  const prog=()=>{const d={};let n=0;$$("[data-q]",root).forEach(el=>{if(el.type==="radio"){if(el.checked){d[el.dataset.q]=el.value;n++}}else if(el.value.trim()){d[el.dataset.q]=el.value;n++}});
+  const clearMine=d=>{$$("[data-q]",root).forEach(el=>delete d[el.dataset.q]);$$("[data-multi]",root).forEach(c=>delete d["m"+c.dataset.multi]);return d};
+  const prog=()=>{const d=clearMine(store.get(skey,{}));let n=0;$$("[data-q]",root).forEach(el=>{if(el.type==="radio"){if(el.checked){d[el.dataset.q]=el.value;n++}}else if(el.value.trim()){d[el.dataset.q]=el.value;n++}});
     $$("[data-multi]",root).forEach(c=>{if(c.checked){(d["m"+c.dataset.multi]=d["m"+c.dataset.multi]||[]).push(+c.value);n+=1}});
     store.set(skey,d);$("#tProg").textContent=`${Math.round(n)}/${total} câu đã làm`};
   root.addEventListener("input",e=>{if(e.target.closest("[data-q],[data-multi]"))prog()});root.addEventListener("change",e=>{if(e.target.closest("[data-q],[data-multi]"))prog()});prog();
@@ -1401,28 +1460,33 @@ function renderTest(id,pn){
     sync();
     pl={a,seekTo:(sec,li)=>{const j=idx.indexOf(sec);const go=()=>{const t=au[sec+1].marks[li][0];let n=0;const fix=()=>{if(Math.abs(a.currentTime-t)>1.5&&a.currentTime<t&&n++<20){a.currentTime=t}else a.removeEventListener("progress",fix)};a.currentTime=t;a.play();a.addEventListener("progress",fix);setTimeout(fix,400);setTimeout(fix,1200)};if(j!==qi){load(j);a.addEventListener("canplaythrough",go,{once:true});a.load()}else go()},unlock:()=>{unlocked=true;sync()}};
   }
-  $("#tSubmit").addEventListener("click",()=>{
+  const showResult=save=>{
     const r=markGroups(root,groups);
-    {const types={};const wrong=[];groups.forEach(g=>{const k=typeKey(g,t.kind);types[k]=types[k]||[0,0];for(let n=g.nums[0];n<=g.nums[1];n++){types[k][1]++;if(r.perN[n])types[k][0]++;else wrong.push(n)}});
+    if(save){{const d=store.get(skey,{});d.__sub=[...new Set([...(d.__sub||[]),...idx])];store.set(skey,d)}
+    const types={};const wrong=[];groups.forEach(g=>{const k=typeKey(g,t.kind);types[k]=types[k]||[0,0];for(let n=g.nums[0];n<=g.nums[1];n++){types[k][1]++;if(r.perN[n])types[k][0]++;else wrong.push(n)}});
      const ref=full?id:`${id}-p${pn}`;
      loadAttempts().then(prev=>{const p=prev.find(a=>a.ref===ref);const cmp=$("#tCmp");if(cmp&&p){const d=r.ok-p.score;cmp.innerHTML=`Lần trước (${fmtD(p.at)}): ${p.score}/${p.total} → lần này ${r.ok}/${r.total} <span class="delta ${d>0?"up":d<0?"down":""}">${d>0?"+":""}${d}</span>`}else if(cmp)cmp.textContent="Lần đầu làm phần này. Kết quả đã lưu, lần sau sẽ so sánh."});
      saveAttempt({kind:full?"test":"part",ref,skill:k,score:r.ok,total:r.total,band:full?toBand(k,r.ok):null,wrong,types});}
+    else{const cmp=$("#tCmp");if(cmp)cmp.textContent="Bài đã nộp: đáp án của bạn vẫn giữ nguyên để xem lại. Bấm \"Làm lại\" nếu muốn làm mới."}
     $$("input,select",root).forEach(el=>{if(el.closest(".group"))el.disabled=true});
     const band=full?` · band ~${toBand(k,r.ok)}`:"";
     $("#tScore").innerHTML=`<b>${r.ok}/${r.total}</b>${band}`;
-    const rec=store.get("test:"+id,{});rec.parts=rec.parts||{};
+    if(save){const rec=store.get("test:"+id,{});rec.parts=rec.parts||{};
     for(const i of idx){const s=secs[i];let c=0;s.groups.forEach(g=>{for(let n=g.nums[0];n<=g.nums[1];n++)c+=r.perN[n]?1:0});rec.parts[i+1]=Math.max(c,rec.parts[i+1]||0)}
     if(full)rec.full=Math.max(r.ok,rec.full||0);
-    store.set("test:"+id,rec);
+    store.set("test:"+id,rec)}
     if(k==="L"&&au){pl.unlock();for(const i of idx){const s=secs[i];const box=$(`.tsec[data-sec="${i}"] .tscript`);box.hidden=false;
       box.innerHTML=`<details open><summary>Transcript Part ${i+1} (bấm ▶ để nghe lại đúng câu đó)</summary><div class="tlines">${s.script.map((x,li)=>x.sp?`<div class="tl" data-li="${li}"><button class="spk" data-seek="${i}:${li}" aria-label="Nghe câu này">▶</button><b>${esc(s.speakers[x.sp].name)}:</b> ${esc(x.t)}</div>`:"").join("")}</div></details>`}
       $$(".tlines",root).forEach(x=>hlVocab(x,t,true));
       $$("[data-seek]",root).forEach(b=>b.addEventListener("click",()=>{const [sec,li]=b.dataset.seek.split(":").map(Number);pl.seekTo(sec,li)}))}
     const msg=full?`Bạn được ${r.ok}/40, khoảng band ${toBand(k,r.ok)}. Mục tiêu band 7 cần khoảng 30 câu.`:`Bạn đúng ${r.ok}/${r.total}. Xem giải thích ngay dưới mỗi nhóm câu hỏi.`;
-    toast(msg);$("#tSubmit").disabled=true;
+    $("#tSubmit").disabled=true;if(!save)return;toast(msg);
     const first=$(".gfb",root);first&&first.scrollIntoView({behavior:"smooth",block:"center"});
-  });
-  $("#tReset").addEventListener("click",()=>{if(!confirm("Xoá hết câu trả lời của đề này để làm lại?"))return;store.set(skey,{});route()});
+  };
+  $("#tSubmit").addEventListener("click",()=>showResult(true));
+  {const sub=store.get(skey,{}).__sub||[];if(idx.every(i=>sub.includes(i)))showResult(false)}
+  $("#tReset").addEventListener("click",()=>{if(!confirm(full?"Xoá hết câu trả lời của đề này để làm lại?":"Xoá câu trả lời của phần này để làm lại?"))return;
+    const d=full?{}:clearMine(store.get(skey,{}));if(d.__sub)d.__sub=d.__sub.filter(i=>!idx.includes(i));store.set(skey,d);route()});
 }
 
 /* ================= accounts and sync: Supabase (web build), with this-device fallback ================= */
