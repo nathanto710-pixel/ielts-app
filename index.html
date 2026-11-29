@@ -470,6 +470,11 @@ mark.uh mark.ev,mark.ev mark.uh{background:inherit}
 .undochip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#1d2433;color:#fff;border-radius:999px;padding:8px 10px 8px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px}
 .undochip button{background:#fff;color:#1d2433;border:none;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
 
+.rec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.rec audio{height:38px;max-width:100%}
+.rec.on .rbtn{background:#d92d20;color:#fff;border-color:#d92d20}
+.rec.on .rstat{color:#d92d20;font-weight:700}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -733,6 +738,58 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 function evHTML(evs){return (evs||[]).filter(Boolean).map(e=>`<div class="evline"><span class="evk">📌 ${esc(e.loc||"")}</span> <q>${esc(e.q)}</q> <button type="button" class="linkbtn" data-ev="${esc(e.q)}" data-loc="${esc(e.loc||"")}">Xem trong bài →</button></div>`).join("")}
 
 
+
+/* speaking recorder: one take per question; kept on this device (IndexedDB) and uploaded to the account when logged in */
+const RecDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open("ielts75rec",1);r.onupgradeneeded=()=>r.result.createObjectStore("rec");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async tx(mode,fn){try{const d=await this.open();return await new Promise(res=>{const t=d.transaction("rec",mode);const st=t.objectStore("rec");const q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res(null)})}catch(e){return null}},
+  get(k){return this.tx("readonly",st=>st.get(k))},put(k,v){return this.tx("readwrite",st=>st.put(v,k))},keys(){return this.tx("readonly",st=>st.getAllKeys())}};
+const recFmt=s=>Math.floor(s/60)+":"+String(Math.round(s)%60).padStart(2,"0");
+const blobToB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.readAsDataURL(b)});
+const b64ToBlob=(b,t)=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:t})};
+function recHTML(k,max){return `<div class="rec" data-rec="${k}" data-max="${max}"><button type="button" class="btn sm rbtn" data-r="go">🎙 Ghi âm</button><span class="rstat note"></span><span class="rplay"></span></div>`}
+function recShow(b,rec){const btn=b.querySelector(".rbtn"),st=b.querySelector(".rstat"),pl=b.querySelector(".rplay");
+  if(b.dataset.url){URL.revokeObjectURL(b.dataset.url);delete b.dataset.url}
+  btn.dataset.r="go";btn.textContent=rec?"🎙 Ghi lại":"🎙 Ghi âm";pl.innerHTML="";st.textContent="";
+  if(!rec)return;
+  const dt=new Date(rec.at),when=dt.getDate()+"/"+(dt.getMonth()+1);
+  if(rec.blob){const u=URL.createObjectURL(rec.blob);b.dataset.url=u;pl.innerHTML=`<audio controls preload="metadata" src="${u}"></audio>`;
+    st.textContent=`${when} · ${recFmt(rec.dur||0)}${rec.pending&&RS.mode==="db"?" · chưa tải lên, có mạng sẽ tự tải":""}`}
+  else if(rec.remote){st.textContent=`Bản ghi ngày ${when} (từ máy khác)`;pl.innerHTML='<button type="button" class="btn sm" data-r="load">▶ Mở bản ghi</button>'}}
+async function wireRec(root){const boxes=[...root.querySelectorAll("[data-rec]")];if(!boxes.length)return;
+  if(!window.MediaRecorder||!navigator.mediaDevices||!window.indexedDB){boxes.forEach(b=>b.innerHTML='<span class="note">Trình duyệt này chưa ghi âm được. Dùng Chrome hoặc Safari bản mới.</span>');return}
+  for(const b of boxes)recShow(b,await RecDB.get(b.dataset.rec));
+  await RS.ready;
+  if(REC_REMOTE&&REC_REMOTE.on()){try{const pre=boxes[0].dataset.rec.split(":").slice(0,2).join(":")+":";
+    for(const r of await REC_REMOTE.list(pre)){const b=boxes.find(x=>x.dataset.rec===r.k);if(!b||!r.at)continue;const loc=await RecDB.get(r.k);if(!loc||(loc.at<r.at&&!loc.pending))recShow(b,{remote:true,at:+r.at})}}catch(e){}}
+  recFlush()}
+let recCur=null,recBusy=false;
+async function recFlush(){if(recBusy||!REC_REMOTE||!REC_REMOTE.on())return;recBusy=true;
+  try{for(const k of (await RecDB.keys())||[]){const r=await RecDB.get(k);if(!r||!r.pending||!r.blob)continue;
+    const ok=await REC_REMOTE.put(k,{mime:r.mime,at:r.at,dur:r.dur,b64:await blobToB64(r.blob)});
+    if(ok){r.pending=false;await RecDB.put(k,r);const b=document.querySelector(`[data-rec="${k}"]`);b&&recShow(b,r)}}}catch(e){}finally{recBusy=false}}
+addEventListener("online",()=>setTimeout(recFlush,1500));
+addEventListener("hashchange",()=>{recCur&&recCur.stop()});
+document.addEventListener("click",async e=>{const btn=e.target.closest&&e.target.closest("[data-r]");if(!btn)return;const b=btn.closest("[data-rec]");if(!b)return;const k=b.dataset.rec;
+  if(btn.dataset.r==="stop"){recCur&&recCur.stop();return}
+  if(btn.dataset.r==="load"){btn.disabled=true;btn.textContent="Đang tải...";try{const v=await REC_REMOTE.get(k);if(v&&v.b64){const rec={blob:b64ToBlob(v.b64,v.mime),mime:v.mime,at:v.at,dur:v.dur,pending:false};await RecDB.put(k,rec);recShow(b,rec);const a=b.querySelector("audio");a&&a.play().catch(()=>{})}else throw 0}catch(err){btn.disabled=false;btn.textContent="▶ Mở bản ghi";toast("Không tải được bản ghi. Kiểm tra mạng rồi thử lại.")}return}
+  if(btn.dataset.r!=="go")return;
+  if(recCur)recCur.stop();
+  const had=await RecDB.get(k);if(had&&!confirm("Ghi lại sẽ thay bản ghi cũ của câu này. Tiếp tục?"))return;
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(err){toast("Chưa được dùng micro. Cho phép micro cho trang này (biểu tượng ổ khoá cạnh địa chỉ web) rồi thử lại.");return}
+  const mime=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
+  let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{})}catch(err){mr=new MediaRecorder(stream)}
+  const chunks=[],t0=Date.now(),max=+b.dataset.max||150;
+  mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};
+  const st=b.querySelector(".rstat"),pl=b.querySelector(".rplay");pl.innerHTML="";
+  const tick=setInterval(()=>{const s=(Date.now()-t0)/1000;st.textContent=`● Đang ghi ${recFmt(s)}`+(s>=max-15?` · tự dừng ở ${recFmt(max)}`:"");if(s>=max)stop()},300);
+  const stop=()=>{if(mr.state!=="inactive")mr.stop()};
+  mr.onstop=async()=>{clearInterval(tick);stream.getTracks().forEach(t=>t.stop());recCur=null;b.classList.remove("on");
+    const blob=new Blob(chunks,{type:mr.mimeType||mime||"audio/webm"}),dur=Math.round((Date.now()-t0)/1000);
+    if(dur<1||!blob.size){recShow(b,had);toast("Bản ghi quá ngắn, chưa lưu.");return}
+    const rec={blob,mime:blob.type,at:Date.now(),dur,pending:true};await RecDB.put(k,rec);recShow(b,rec);recFlush()};
+  recCur={stop,k};mr.start(1000);b.classList.add("on");btn.textContent="■ Dừng";btn.dataset.r="stop";st.textContent="● Đang ghi 0:00"});
+
 /* saved words + spaced review (Leitner boxes) */
 function saved(){return store.get("saved",{})}
 function isSaved(w){return !!saved()[w]}
@@ -976,11 +1033,11 @@ function renderWeek(n){
     <details><summary>Xem bài mẫu (band 7.5-8)</summary><div class="stack" style="gap:10px;margin-top:10px">${W.model.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="note">${W.model.join(" ").split(/\s+/).length} từ</p></div></details></section>`;
 
   // 7 speaking
-  h+=`<section class="stack" data-sk="S" id="s-speak" style="gap:12px">${secHead(n,"speak",8,"Speaking","ghi âm lại bằng điện thoại")}
-    <div class="cols"><div class="box"><h3 class="h3">Part 1</h3><ol>${S.p1.map(q=>`<li>${esc(q)} <button class="spk" data-say="${esc(q)}" aria-label="Nghe câu hỏi">${SPK}</button></li>`).join("")}</ol></div>
+  h+=`<section class="stack" data-sk="S" id="s-speak" style="gap:12px">${secHead(n,"speak",8,"Speaking","bấm 🎙 để ghi âm từng câu rồi nghe lại")}
+    <div class="cols"><div class="box"><h3 class="h3">Part 1</h3><ol>${S.p1.map((q,i)=>`<li>${esc(q)} <button class="spk" data-say="${esc(q)}" aria-label="Nghe câu hỏi">${SPK}</button>${recHTML(`rec:w${n}:p1:${i}`,90)}</li>`).join("")}</ol></div>
     <div class="box"><h3 class="h3">Part 2 · Cue card</h3><p><b>${esc(S.p2.topic)}</b></p><ul style="list-style:none;padding:0">${S.p2.bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
-      <div class="row" style="margin-top:8px"><span class="note">Chuẩn bị</span>${timerWidget("tPrep",1)}</div><div class="row"><span class="note">Nói</span>${timerWidget("tTalk",2)}</div></div></div>
-    <div class="box"><h3 class="h3">Part 3</h3><ol>${S.p3.map(q=>`<li>${esc(q)} <button class="spk" data-say="${esc(q)}" aria-label="Nghe câu hỏi">${SPK}</button></li>`).join("")}</ol></div>
+      <div class="row" style="margin-top:8px"><span class="note">Chuẩn bị</span>${timerWidget("tPrep",1)}</div><div class="row"><span class="note">Nói</span>${timerWidget("tTalk",2)}</div>${recHTML(`rec:w${n}:p2:0`,150)}</div></div>
+    <div class="box"><h3 class="h3">Part 3</h3><ol>${S.p3.map((q,i)=>`<li>${esc(q)} <button class="spk" data-say="${esc(q)}" aria-label="Nghe câu hỏi">${SPK}</button>${recHTML(`rec:w${n}:p3:${i}`,150)}</li>`).join("")}</ol></div>
     <details><summary>Cụm từ nói tự nhiên</summary><ul>${S.phrases.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>
     <details><summary>Bài nói mẫu Part 2</summary><p style="margin-top:8px">${esc(S.sample_p2)}</p><button class="btn sm" data-say="${esc(S.sample_p2)}">${SPK.replace('aria-hidden','style="width:16px;height:16px;vertical-align:-3px" aria-hidden')} Nghe bài mẫu</button></details>
     <div class="callout blue">Sau khi ghi âm: nghe lại và đếm (1) số lần "uhm", (2) đuôi -s / -ed bị bỏ, (3) chỗ dừng giữa câu vì tìm từ. Tuần sau so sánh lại.</div></section>`;
@@ -1007,7 +1064,8 @@ function renderWeek(n){
    app.addEventListener("input",save);app.addEventListener("change",save);
    const off=()=>{app.removeEventListener("input",save);app.removeEventListener("change",save);removeEventListener("hashchange",off)};addEventListener("hashchange",off);
    store.get("uchk:"+n,[]).forEach(k=>{try{check(k,u,n,true)}catch(e){}});
-   $$("[data-anno]").forEach(applyAnno)}
+   $$("[data-anno]").forEach(applyAnno);
+   wireRec(app)}
 }
 
 const norm=s=>String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9$%'.\s-]/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
@@ -1553,7 +1611,7 @@ async function flushKV(){
   }finally{SY.busy=false;if(SY.again){SY.again=false;setTimeout(flushKV,300)}}
 }
 async function pullKV(){
-  try{const {data,error}=await RS.sb.from("kv").select("k,v,updated_at").eq("user_id",RS.uid);if(error)return false;
+  try{const {data,error}=await RS.sb.from("kv").select("k,v,updated_at").eq("user_id",RS.uid).not("k","like","rec:%");if(error)return false;
     const dirty=syGet("dirty",{});let changed=false;const remote=new Set();
     for(const r of data||[]){const k=r.k;remote.add(k);if(NOSYNC.has(k))continue;
       const mine=lsGet(k),base=syGet("base:"+k,undefined);
@@ -1570,6 +1628,10 @@ async function resync(){if(RS.mode!=="db"||!navigator.onLine)return;await pushLo
   const a=document.activeElement;if(ch&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&typeof route==="function")route()}
 addEventListener("online",()=>setTimeout(resync,800));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-SY.lastPull>30000)resync()});
+const REC_REMOTE={on:()=>RS.mode==="db"&&navigator.onLine,
+  async list(prefix){const {data,error}=await RS.sb.from("kv").select("k,at:v->at").eq("user_id",RS.uid).like("k",prefix+"%");if(error)throw error;return data||[]},
+  async get(k){const {data}=await RS.sb.from("kv").select("v").eq("user_id",RS.uid).eq("k",k).maybeSingle();return data&&data.v},
+  async put(k,v){try{const {error}=await RS.sb.from("kv").upsert({user_id:RS.uid,k,v,updated_at:new Date().toISOString()});return !error}catch(e){return false}}};
 async function pushLocalAttempts(){const a=localAttempts();if(!a.length)return;
   try{const ats=a.map(r=>r.at);const {data:have}=await RS.sb.from("attempts").select("at").eq("user_id",RS.uid).in("at",ats);
     const seen=new Set((have||[]).map(r=>+r.at));
@@ -1583,7 +1645,7 @@ async function useSession(session){
   RS.me={name:p.display_name||RS.email.split("@")[0],avatarUrl:avatarFor(p.display_name||RS.email)};
   RS.user={profiles:async ids=>{const out={};ids=[...new Set(ids)].filter(Boolean);ids.forEach(id=>out[id]={id,name:""});if(!ids.length)return out;
     const {data}=await RS.sb.from("profiles").select("id,display_name").in("id",ids);(data||[]).forEach(r=>out[r.id]={id:r.id,name:r.display_name||""});return out}};
-  await pullKV();await pushLocalAttempts();
+  await pullKV();await pushLocalAttempts();try{recFlush()}catch(e){}
 }
 RS.ready=(async()=>{
   try{
