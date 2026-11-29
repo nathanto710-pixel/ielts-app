@@ -512,11 +512,11 @@ function pickVoice(lang){
   return vs.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 let WORDS={},WB64=null,WB64P=null;
-function wordBundle(){return WB64?Promise.resolve(WB64):WB64P||(WB64P=fetch("words_b64.json?v=1").then(r=>r.json()).then(d=>WB64=d).catch(()=>{WB64P=null;return null}))}
+function wordBundle(){return WB64?Promise.resolve(WB64):WB64P||(WB64P=fetch("words_b64.json?v=2").then(r=>r.json()).then(d=>WB64=d).catch(()=>{WB64P=null;return null}))}
 setTimeout(()=>{try{wordBundle()}catch(e){}},6000);
 function say(text,{lang="en-GB",rate=0.95}={}){
   const key=String(text).trim().toLowerCase();
-  if(WORDS[key]&&lang!=="en-US"){wordBundle().then(d=>{if(d&&d[key])playClip("data:audio/mpeg;base64,"+d[key],rate<0.8?0.75:1);else sayTTS(text,lang,rate)});return}
+  if(WORDS[key]){wordBundle().then(d=>{const b=d&&d[key];const a=b&&(typeof b==="string"?(lang==="en-US"?null:b):(lang==="en-US"?b.us:b.gb));if(a)playClip("data:audio/mpeg;base64,"+a,rate<0.8?0.75:1);else sayTTS(text,lang,rate)});return}
   sayTTS(text,lang,rate)}
 function sayTTS(text,lang,rate){
   if(!("speechSynthesis" in window)){toast("Trình duyệt này không hỗ trợ đọc to. Thử Chrome hoặc Safari.");return}
@@ -1433,19 +1433,84 @@ function loadTips(){return TIPS?Promise.resolve(TIPS):fetch("tips.json?v=1").the
 const initials=n=>{const p=String(n||"?").trim().split(/\s+/);return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase()};
 const avatarFor=(n,c)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><rect width="44" height="44" rx="22" fill="${c||"#2445c9"}"/><text x="22" y="28" font-family="sans-serif" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">${initials(n).replace(/[<&>"]/g,"")}</text></svg>`);
 const NOSYNC=new Set(["attempts","guest"]);
-let kvTimers={};
-function kvQueue(k,v){if(RS.mode!=="db"||NOSYNC.has(k))return;clearTimeout(kvTimers[k]);kvTimers[k]=setTimeout(async()=>{try{await RS.sb.from("kv").upsert({user_id:RS.uid,k,v,updated_at:new Date().toISOString()})}catch(e){}},1200)}
-{const _set=store.set.bind(store);store.set=(k,v)=>{_set(k,v);kvQueue(k,v)}}
-async function pullKV(){
-  try{const {data,error}=await RS.sb.from("kv").select("k,v").eq("user_id",RS.uid);if(error)return;
-    const remote=new Set();(data||[]).forEach(r=>{remote.add(r.k);try{localStorage.setItem("ielts75:"+r.k,JSON.stringify(r.v))}catch(e){}});
-    const up=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!key.startsWith("ielts75:"))continue;const k=key.slice(8);if(remote.has(k)||NOSYNC.has(k))continue;try{up.push({user_id:RS.uid,k,v:JSON.parse(localStorage.getItem(key)),updated_at:new Date().toISOString()})}catch(e){}}
-    for(let i=0;i<up.length;i+=200)await RS.sb.from("kv").upsert(up.slice(i,i+200));
-  }catch(e){}
+/* Safe sync: every change is merged, never blindly overwritten.
+   - Local changes are queued in localStorage ("ielts75sync:dirty") so they survive going offline or closing the tab.
+   - For each key we keep the last value both sides agreed on ("base"). A 3-way merge (base, this device, server) keeps
+     additions from both devices, honours deletions made on either, and lets the newer edit win a true clash.
+   - Writes are conditional on the server row not having changed since we read it, so two devices saving at once retry
+     and merge instead of one erasing the other. */
+const SY={P:"ielts75sync:",timer:null,busy:false,again:false,lastPull:0};
+const syGet=(k,d)=>{try{const v=localStorage.getItem(SY.P+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const sySet=(k,v)=>{try{v===undefined?localStorage.removeItem(SY.P+k):localStorage.setItem(SY.P+k,JSON.stringify(v))}catch(e){}};
+const lsGet=k=>{try{const v=localStorage.getItem("ielts75:"+k);return v==null?undefined:JSON.parse(v)}catch(e){return undefined}};
+const lsPut=k=>v=>{try{v===undefined?localStorage.removeItem("ielts75:"+k):localStorage.setItem("ielts75:"+k,JSON.stringify(v))}catch(e){}};
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObj=x=>x&&typeof x==="object"&&!Array.isArray(x);
+const hasIds=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&x.id!=null);
+function merge3(base,mine,theirs,mineNewer){
+  if(jeq(mine,theirs))return mine;
+  if(base!==undefined&&jeq(mine,base))return theirs;
+  if(base!==undefined&&jeq(theirs,base))return mine;
+  if(mine===undefined)return theirs; if(theirs===undefined)return mine;
+  if(isObj(mine)&&isObj(theirs)){const b=isObj(base)?base:{},out={};
+    for(const k of new Set([...Object.keys(mine),...Object.keys(theirs),...Object.keys(b)])){
+      const v=merge3(b[k],mine[k],theirs[k],mineNewer);if(v!==undefined)out[k]=v}return out}
+  if((hasIds(mine)||!mine.length)&&(hasIds(theirs)||!theirs.length)&&Array.isArray(mine)&&Array.isArray(theirs)){
+    const bm=new Map((Array.isArray(base)?base:[]).filter(isObj).map(x=>[x.id,x])),mm=new Map(mine.map(x=>[x.id,x])),tm=new Map(theirs.map(x=>[x.id,x]));
+    const out=[];for(const id of new Set([...mm.keys(),...tm.keys()])){const v=merge3(bm.get(id),mm.get(id),tm.get(id),mineNewer);if(v!==undefined)out.push(v)}return out}
+  if(Array.isArray(mine)&&Array.isArray(theirs)){const seen=new Set(),out=[];for(const x of [...theirs,...mine]){const s=JSON.stringify(x);if(!seen.has(s)){seen.add(s);out.push(x)}}return out}
+  return mineNewer?mine:theirs;
 }
+function kvQueue(k){if(NOSYNC.has(k))return;const d=syGet("dirty",{});d[k]=Date.now();sySet("dirty",d);
+  if(RS.mode!=="db")return;clearTimeout(SY.timer);SY.timer=setTimeout(flushKV,1200)}
+{const _set=store.set.bind(store);store.set=(k,v)=>{_set(k,v);kvQueue(k)}}
+async function saveKey(k,dirtyAt){
+  for(let tries=0;tries<4;tries++){
+    const {data:row,error}=await RS.sb.from("kv").select("v,updated_at").eq("user_id",RS.uid).eq("k",k).maybeSingle();if(error)throw error;
+    const base=syGet("base:"+k,undefined),mine=lsGet(k);
+    const merged=row?merge3(base,mine,row.v,dirtyAt>=Date.parse(row.updated_at)):mine;
+    if(merged===undefined)return true;
+    const now=new Date().toISOString();
+    if(row&&jeq(merged,row.v)){sySet("base:"+k,merged);if(!jeq(merged,mine))lsPut(k)(merged);return true}
+    let res;
+    if(row)res=await RS.sb.from("kv").update({v:merged,updated_at:now}).eq("user_id",RS.uid).eq("k",k).eq("updated_at",row.updated_at).select("k");
+    else res=await RS.sb.from("kv").insert({user_id:RS.uid,k,v:merged,updated_at:now}).select("k");
+    if(!res.error&&res.data&&res.data.length){sySet("base:"+k,merged);if(!jeq(merged,lsGet(k)))lsPut(k)(merged);return true}
+    // someone else wrote in between (0 rows updated, or duplicate insert): read again and re-merge
+  }
+  return false;
+}
+async function flushKV(){
+  if(RS.mode!=="db"||!navigator.onLine)return;
+  if(SY.busy){SY.again=true;return}SY.busy=true;
+  try{const d=syGet("dirty",{});
+    for(const [k,at] of Object.entries(d)){let ok=false;try{ok=await saveKey(k,at)}catch(e){ok=false}
+      if(ok){const cur=syGet("dirty",{});if(cur[k]===at){delete cur[k];sySet("dirty",cur)}}}
+  }finally{SY.busy=false;if(SY.again){SY.again=false;setTimeout(flushKV,300)}}
+}
+async function pullKV(){
+  try{const {data,error}=await RS.sb.from("kv").select("k,v,updated_at").eq("user_id",RS.uid);if(error)return false;
+    const dirty=syGet("dirty",{});let changed=false;const remote=new Set();
+    for(const r of data||[]){const k=r.k;remote.add(k);if(NOSYNC.has(k))continue;
+      const mine=lsGet(k),base=syGet("base:"+k,undefined);
+      if(dirty[k]||(mine!==undefined&&base===undefined&&!jeq(mine,r.v))){ // this device has unsent edits: merge them in and queue the result
+        const m=merge3(base,mine,r.v,(dirty[k]||0)>=Date.parse(r.updated_at));sySet("base:"+k,r.v);
+        if(!jeq(m,mine)){lsPut(k)(m);changed=true}if(!jeq(m,r.v)){dirty[k]=dirty[k]||Date.now()}
+      }else{if(!jeq(mine,r.v)){lsPut(k)(r.v);changed=true}sySet("base:"+k,r.v)}}
+    for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!key.startsWith("ielts75:"))continue;const k=key.slice(8);
+      if(!remote.has(k)&&!NOSYNC.has(k))dirty[k]=dirty[k]||Date.now()}
+    sySet("dirty",dirty);SY.lastPull=Date.now();await flushKV();return changed}catch(e){return false}
+}
+// re-sync when the device comes back online or the app is reopened; re-draw only if nothing is being typed
+async function resync(){if(RS.mode!=="db"||!navigator.onLine)return;await pushLocalAttempts();const ch=await pullKV();
+  const a=document.activeElement;if(ch&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&typeof route==="function")route()}
+addEventListener("online",()=>setTimeout(resync,800));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-SY.lastPull>30000)resync()});
 async function pushLocalAttempts(){const a=localAttempts();if(!a.length)return;
-  const rows=a.map(r=>({at:r.at,kind:r.kind,ref:r.ref,skill:r.skill,score:r.score,total:r.total,band:r.band,wrong:r.wrong||[],types:r.types||{}}));
-  const {error}=await RS.sb.from("attempts").insert(rows);if(!error)try{localStorage.setItem("ielts75:attempts","[]")}catch(e){}}
+  try{const ats=a.map(r=>r.at);const {data:have}=await RS.sb.from("attempts").select("at").eq("user_id",RS.uid).in("at",ats);
+    const seen=new Set((have||[]).map(r=>+r.at));
+    const rows=a.filter(r=>!seen.has(+r.at)).map(r=>({at:r.at,kind:r.kind,ref:r.ref,skill:r.skill,score:r.score,total:r.total,band:r.band,wrong:r.wrong||[],types:r.types||{}}));
+    const {error}=rows.length?await RS.sb.from("attempts").insert(rows):{error:null};if(!error){try{localStorage.setItem("ielts75:attempts","[]")}catch(e){}RS.cache=null}}catch(e){}}
 async function useSession(session){
   RS.uid=session.user.id;RS.email=session.user.email||"";
   let {data:p}=await RS.sb.from("profiles").select("*").eq("id",RS.uid).maybeSingle();
@@ -1472,7 +1537,7 @@ RS.ready=(async()=>{
 function renderWho(){const el=$("#who");if(!el)return;el.innerHTML="";
   if(RS.mode==="db"){const chip=document.createElement("a");chip.href="#tien-bo";chip.className="whochip";const img=document.createElement("img");img.src=RS.me.avatarUrl;img.alt="";chip.append(img);
     const t=document.createElement("span");t.textContent=(RS.me.name||"Bạn")+(RS.owner?" · Thầy":" · Học viên");chip.append(t);el.append(chip);
-    const out=document.createElement("button");out.className="btn sm";out.textContent="Đăng xuất";out.onclick=async()=>{await RS.sb.auth.signOut();try{Object.keys(localStorage).filter(k=>k.startsWith("ielts75:")).forEach(k=>localStorage.removeItem(k))}catch(e){}location.hash="#tong-quan";location.reload()};el.append(out)}
+    const out=document.createElement("button");out.className="btn sm";out.textContent="Đăng xuất";out.onclick=async()=>{try{await flushKV()}catch(e){}await RS.sb.auth.signOut();try{Object.keys(localStorage).filter(k=>k.startsWith("ielts75:")||k.startsWith("ielts75sync:")).forEach(k=>localStorage.removeItem(k))}catch(e){}location.hash="#tong-quan";location.reload()};el.append(out)}
   else{const b=document.createElement("button");b.className="btn sm pri";b.textContent="Đăng nhập";b.onclick=()=>showLogin("in");el.append(b)}}
 function showLogin(mode){
   let box=$("#login");if(!box){box=document.createElement("div");box.id="login";box.className="loginwrap";document.body.append(box)}
@@ -1512,7 +1577,7 @@ async function saveAttempt(rec){
   if(RS.mode==="db"){
     const {error}=await RS.sb.from("attempts").insert({at:rec.at,kind:rec.kind,ref:rec.ref,skill:rec.skill,score:rec.score,total:rec.total,band:rec.band,wrong:rec.wrong||[],types:rec.types||{}});
     if(!error){RS.cache=null;return true}
-    toast("Mất kết nối, kết quả lần này lưu tạm trên máy. Lần đăng nhập sau sẽ tự đồng bộ.");
+    toast("Mất kết nối, kết quả lần này lưu tạm trên máy. Có mạng lại sẽ tự đồng bộ.");
   }
   const a=localAttempts();a.unshift(rec);try{localStorage.setItem("ielts75:attempts",JSON.stringify(a.slice(0,600)))}catch(e){}return true;
 }
