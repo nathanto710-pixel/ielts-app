@@ -446,6 +446,13 @@ polyline.m-roadedge{fill:none;stroke:#a9a9a4;stroke-linecap:round;stroke-linejoi
 .m-t{fill:#1f1f1f;font-family:var(--f-body);font-weight:600}
 .m-it{fill:#2f5a22;font-style:italic}
 
+/* highlights stay bright and readable in dark mode */
+mark.uh,mark.kw,mark.ev,mark.tv,.tapword{color:#111!important}
+mark.kw{background:#ffe066}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) mark.tv{background:#d9c8ff;border-bottom-color:#7a3fd1}:root:not([data-theme="light"]) .tapword{background:#ffe066}:root:not([data-theme="light"]) .dict .vi{background:#ffe9a8;color:#111}}
+:root[data-theme="dark"] mark.tv{background:#d9c8ff}:root[data-theme="dark"] .tapword{background:#ffe066}:root[data-theme="dark"] .dict .vi{background:#ffe9a8;color:#111}
+mark.uh-y{background:#ffe066}mark.uh-b{background:#a8d8ff}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -497,15 +504,24 @@ let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}}
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function pickVoice(lang){
-  const vs=voices.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith(lang.toLowerCase()));
-  const pref=["Google","Samantha","Daniel","Serena","Karen","Microsoft"];
-  for(const p of pref){const v=vs.find(v=>v.name.includes(p));if(v)return v}
-  return vs[0]||null;
+  const L=lang.toLowerCase();const vs=voices.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith(L));
+  const score=v=>{const n=(v.name+" "+(v.voiceURI||"")).toLowerCase();let s=0;
+    if(/samsung|smt|com\.samsung/.test(n))s-=50;            // Samsung engine often stresses words wrongly
+    if(/google/.test(n))s+=40; if(/natural|neural|online|premium|enhanced/.test(n))s+=30;
+    if(/daniel|serena|kate|oliver|samantha|karen|libby|sonia|ryan/.test(n))s+=20; if(v.localService===false)s+=5; return s};
+  return vs.sort((a,b)=>score(b)-score(a))[0]||null;
 }
+let WORDS={},WB64=null,WB64P=null;
+function wordBundle(){return WB64?Promise.resolve(WB64):WB64P||(WB64P=fetch("words_b64.json?v=1").then(r=>r.json()).then(d=>WB64=d).catch(()=>{WB64P=null;return null}))}
+setTimeout(()=>{try{wordBundle()}catch(e){}},6000);
 function say(text,{lang="en-GB",rate=0.95}={}){
+  const key=String(text).trim().toLowerCase();
+  if(WORDS[key]&&lang!=="en-US"){wordBundle().then(d=>{if(d&&d[key])playClip("data:audio/mpeg;base64,"+d[key],rate<0.8?0.75:1);else sayTTS(text,lang,rate)});return}
+  sayTTS(text,lang,rate)}
+function sayTTS(text,lang,rate){
   if(!("speechSynthesis" in window)){toast("Trình duyệt này không hỗ trợ đọc to. Thử Chrome hoặc Safari.");return}
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=rate;
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=Math.min(rate,0.9);
   const v=pickVoice(lang);if(v)u.voice=v;
   speechSynthesis.speak(u);
 }
@@ -513,18 +529,24 @@ function toast(msg){const t=document.createElement("div");t.textContent=msg;t.st
 
 /* ---------------- dictionary ---------------- */
 const dictEl=$("#dict");
-function lookup(raw){
-  if(!DICT)return null;
-  let w=raw.toLowerCase().replace(/[’']s$/,"").replace(/^[^a-z]+|[^a-z]+$/g,"");
-  const out={w,entries:[]};
-  const e=DICT.e[w]; if(e)out.entries.push([w,e]);
-  const base=DICT.f[w]; if(base&&DICT.e[base]&&base!==w)out.entries.push([base,DICT.e[base]]);
-  return out;
-}
-function showDict(raw,x,y){
-  const r=lookup(raw); if(!r||!r.w)return;
-  const w=r.w;
-  const vi=VI[w]||(DICT&&DICT.f[w]&&VI[DICT.f[w]]);
+/* full dictionary: app words load at start (dict.json); every other English word loads on demand by first letter */
+const SHARDS={},SHARDP={};
+function shardFor(w){const k=(w||"")[0];if(!k||!/[a-z]/.test(k))return Promise.resolve(null);if(SHARDS[k])return Promise.resolve(SHARDS[k]);
+  return SHARDP[k]||(SHARDP[k]=fetch(`dictfull/${k}.json?v=2`).then(r=>r.json()).then(d=>SHARDS[k]=d).catch(()=>{delete SHARDP[k];return null}))}
+function getE(w){const sh=SHARDS[w[0]];const a=DICT&&DICT.e[w],b=sh&&sh.e[w];if(a&&b)return (a.s&&a.s.length)?{...b,...a,v:b.v||a.v}:{...a,...b};return a||b}
+function getF(w){const sh=SHARDS[w[0]];return (DICT&&DICT.f[w])||(sh&&sh.f[w])}
+const SUFF=[["ies","y"],["ves","f"],["es",""],["s",""],["ied","y"],["ed","e"],["ed",""],["ing","e"],["ing",""],["ier","y"],["iest","y"],["er",""],["er","e"],["est",""],["ly",""],["ily","y"]];
+const normW=raw=>raw.toLowerCase().replace(/[’']s$/,"").replace(/[’]/g,"'").replace(/^[^a-z]+|[^a-z']+$/g,"").trim().replace(/\s+/g,"_");
+function lookup(raw){const w=normW(raw);const out={w:w.replace(/_/g," "),entries:[]};if(!w)return out;
+  const add=k=>{const e=getE(k);if(e&&!out.entries.some(x=>x[0]===k))out.entries.push([k,e])};
+  add(w);const b=getF(w);if(b)add(b.replace(/ /g,"_"));
+  if(!out.entries.some(x=>(x[1].s||[]).length)){for(const [suf,rep] of SUFF){if(w.endsWith(suf)&&w.length>suf.length+2){const stem=w.slice(0,-suf.length);add(stem+rep);if(/([b-df-hj-np-tv-z])\1$/.test(stem))add(stem.slice(0,-1))}}}
+  return out}
+async function showDict(raw,x,y){
+  const w0=normW(raw);if(!w0)return;
+  await shardFor(w0);
+  const r=lookup(raw);const w=r.w;
+  const viApp=VI[w]||(DICT&&DICT.f[w]&&VI[DICT.f[w]]);const viFw=(r.entries.find(e=>e[1].v)||[])[1];const vi=viApp||(viFw&&viFw.v);
   let h=`<button class="x" aria-label="Đóng" data-close>×</button>`;
   h+=`<div class="hw">${esc(w)}</div>`;
   const ipa=(r.entries.find(e=>e[1].i)||[])[1];
@@ -535,10 +557,13 @@ function showDict(raw,x,y){
     <button class="btn sm" data-say="${esc(w)}" data-lang="en-GB" data-rate="0.6">Chậm</button>
     <button class="btn sm" data-save="${esc(w)}">${isSaved(w)?"Đã lưu":"Lưu từ"}</button></div>`;
   if(vi)h+=`<div class="vi"><b>Nghĩa:</b> ${esc(vi)}</div>`;
-  if(!r.entries.length){h+=`<p class="note" style="margin-top:8px">Từ này không có trong từ điển đi kèm (có thể là tên riêng hoặc từ hiếm). Mở Cambridge Dictionary bên dưới.</p>`}
+  const hasDef=r.entries.some(e=>(e[1].s||[]).length);
+  if(!r.entries.length)h+=`<p class="note" style="margin-top:8px">Không tìm thấy từ này trong từ điển (có thể là tên riêng hoặc gõ sai chính tả). Thử link Cambridge bên dưới.</p>`;
+  else if(!hasDef&&!vi)h+=`<p class="note" style="margin-top:8px">Từ điển chỉ có phiên âm cho từ này (thường là tên riêng). Xem nghĩa ở link Cambridge bên dưới.</p>`;
   for(const [lem,e] of r.entries){
-    if(lem!==w)h+=`<div class="note" style="margin-top:10px">Dạng gốc: <b>${esc(lem)}</b> ${e.i?`<span class="ipa" style="font-size:13px">/${esc(e.i)}/</span>`:""}</div>`;
-    for(const [pos,d,ex] of e.s.slice(0,5)){
+    const L=lem.replace(/_/g," ");
+    if(L!==w)h+=`<div class="note" style="margin-top:10px">Dạng gốc: <b>${esc(L)}</b> ${e.i?`<span class="ipa" style="font-size:13px">/${esc(e.i)}/</span>`:""}</div>`;
+    for(const [pos,d,ex] of (e.s||[]).slice(0,5)){
       h+=`<div class="sense"><span class="pos">${esc(pos)}</span>${esc(d)}${ex?`<br><em>"${esc(ex)}"</em>`:""}</div>`;
     }
   }
@@ -547,10 +572,11 @@ function showDict(raw,x,y){
   h+=`<p class="note" style="margin-top:8px;font-size:12px">Định nghĩa: WordNet 3.0 (Princeton). Phiên âm: CMU Pronouncing Dictionary.</p>`;
   dictEl.innerHTML=h; dictEl.hidden=false;
   const W=dictEl.offsetWidth,H=dictEl.offsetHeight,vw=innerWidth,vh=innerHeight;
-  let L=Math.min(Math.max(12,x-W/2),vw-W-12), T=y+18;
+  let Lx=Math.min(Math.max(12,x-W/2),vw-W-12), T=y+18;
   if(T+H>vh-12)T=Math.max(12,y-H-14);
-  dictEl.style.left=L+"px";dictEl.style.top=T+"px";
+  dictEl.style.left=Lx+"px";dictEl.style.top=T+"px";
 }
+
 function hideDict(){dictEl.hidden=true;$$(".tapword").forEach(m=>{m.replaceWith(document.createTextNode(m.textContent))})}
 function wordAt(x,y){
   let node,off;
@@ -582,8 +608,8 @@ document.addEventListener("click",ev=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hideDict()});
 addEventListener("scroll",()=>{if(!dictEl.hidden&&!dictEl.matches(":hover"))hideDict()},{passive:true});
 $("#searchForm").addEventListener("submit",e=>{e.preventDefault();const v=$("#searchBox").value.trim();if(!v)return;
-  const r=$("#searchBox").getBoundingClientRect();showDict(v.split(/\s+/)[0],Math.min(r.left+r.width/2,innerWidth-200),r.bottom);
-  if(DICT&&!lookup(v).entries.length&&!VI[v.toLowerCase()])toast("Từ điển đi kèm chỉ có các từ xuất hiện trong bộ bài. Dùng link Cambridge trong khung.")});
+  const r=$("#searchBox").getBoundingClientRect();showDict(v,Math.min(r.left+r.width/2,innerWidth-200),r.bottom);
+  0});
 
 /* passage highlights and notes (saved per passage, touch friendly) */
 const hlb=document.createElement("div");hlb.className="hlbtn";hlb.hidden=true;
@@ -1763,7 +1789,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=6").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au])=>{
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=6").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
