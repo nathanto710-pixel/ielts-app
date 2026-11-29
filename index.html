@@ -401,6 +401,9 @@ main{padding-block:28px 96px}
 .sheet{padding:28px}
 .stack{gap:26px}
 a.btn{text-decoration:none}.tcard{padding:16px 18px;gap:10px}.tlist{font-size:14px}
+.ugoal{font-size:14px;line-height:1.45}
+.ugoalbox{padding:16px 20px;border-radius:16px;background:var(--ok-soft);border:1.5px solid var(--ok);font-size:16px}
+.backnow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px;white-space:nowrap}
 
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -1501,21 +1504,28 @@ async function fillToday(){
 }
 
 /* ================= book-style course: Units (weeks) and Steps ================= */
-const STEPS=[
-  {k:"V",t:"Từ vựng",d:"16 từ, điền từ, paraphrase",secs:["vocab","gap","para"],mod:"V"},
-  {k:"R",t:"Reading",d:"Đọc 1 bài, làm câu hỏi",secs:["read"],mod:"R"},
-  {k:"L",t:"Listening",d:"Nghe và chép chính tả",secs:["listen"],mod:"L"},
-  {k:"G",t:"Ngữ pháp",d:"1 điểm ngữ pháp, sửa lỗi",secs:["gram"],mod:"G"},
-  {k:"W",t:"Writing",d:"Đọc bài mẫu, tự viết",secs:["write"],mod:"W"},
-  {k:"S",t:"Speaking",d:"Trả lời Part 1, 2, 3",secs:["speak"],mod:"S"},
-  {k:"T",t:"Kiểm tra cuối Unit",d:"1 đề Listening, 1 đề Reading",secs:["unittest"],mod:null}];
+const BASE_STEPS=[
+  {k:"V",t:"Từ vựng",d:"16 từ, điền từ, paraphrase",min:35,secs:["vocab","gap","para"],mod:"V"},
+  {k:"R",t:"Reading",d:"Đọc 1 bài, làm câu hỏi",min:25,secs:["read"],mod:"R"},
+  {k:"L",t:"Listening",d:"Nghe và chép chính tả",min:20,secs:["listen"],mod:"L"},
+  {k:"G",t:"Ngữ pháp",d:"1 điểm ngữ pháp, sửa lỗi",min:20,secs:["gram"],mod:"G"},
+  {k:"W",t:"Writing",d:"Đọc bài mẫu, tự viết",min:40,secs:["write"],mod:"W"},
+  {k:"S",t:"Speaking",d:"Trả lời Part 1, 2, 3",min:25,secs:["speak"],mod:"S"},
+  {k:"T",t:"Kiểm tra cuối Unit",d:"1 đề Listening, 1 đề Reading",min:90,secs:["unittest"],mod:null}];
+const REVIEW_STEP={k:"RV",t:"Ôn tập 2 Unit",d:"Ôn từ và điểm chính của 2 Unit vừa học",min:20,secs:["review"],mod:null};
+const ST=n=>n%2===0?[...BASE_STEPS,REVIEW_STEP]:BASE_STEPS;
+const STEPS=BASE_STEPS;
 const doneMap=n=>store.get("done:"+n,{});
-const stepDone=(n,i)=>{const d=doneMap(n);return STEPS[i].secs.every(s=>d[s])};
-const unitProgress=n=>STEPS.filter((_,i)=>stepDone(n,i)).length;
+const stepDone=(n,i)=>{const s=ST(n)[i];const d=doneMap(n);return !!s&&s.secs.every(x=>d[x])};
+const unitProgress=n=>ST(n).filter((_,i)=>stepDone(n,i)).length;
+const unitTotal=n=>ST(n).length;
 function currentUnit(){const st=getStartDate();if(st){const w=Math.floor((Date.now()-new Date(st))/864e5/7)+1;if(w>=1)return Math.min(12,w)}
-  for(let n=1;n<=12;n++)if(unitProgress(n)<STEPS.length)return n;return 12}
-function nextStep(){let n=currentUnit();for(let k=0;k<12;k++){const u=((n-1+k)%12)+1;const i=STEPS.findIndex((_,j)=>!stepDone(u,j));if(i>=0)return {n:u,i}}return {n,i:0}}
+  for(let n=1;n<=12;n++)if(unitProgress(n)<unitTotal(n))return n;return 12}
+function nextStep(){let n=currentUnit();for(let k=0;k<12;k++){const u=((n-1+k)%12)+1;const i=ST(u).findIndex((_,j)=>!stepDone(u,j));if(i>=0)return {n:u,i}}return {n,i:0}}
 const isTeacher=()=>!!RS.owner;
+const unitGoal=n=>{const L=(DATA.lessons||[]).find(x=>x.week===n);return L?L.big_idea_vi:""};
+const shortGoal=n=>{const g=unitGoal(n).replace(/^Học xong tuần \d+,\s*/i,"");const s=g.split(/(?<=\.)\s/)[0];return s.length>110?s.slice(0,107).replace(/\s\S*$/,"")+"…":s};
+const fmtMin=m=>m>=60?`${Math.floor(m/60)} giờ${m%60?` ${m%60} phút`:""}`:`${m} phút`;
 function ring(p,size=46,sk){const r=size/2-4,c=2*Math.PI*r;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-bg"/><circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-fg" style="stroke:${sk||"var(--accent)"}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`}
 
 function renderNav(){const nav=$(".nav");if(!nav)return;
@@ -1526,14 +1536,15 @@ function renderNav(){const nav=$(".nav");if(!nav)return;
 
 /* course = table of contents */
 function renderCourse(){
-  const nx=nextStep();
+  const nx=nextStep();const S=ST(nx.n)[nx.i];
   app.innerHTML=`<div class="page">
-    <div class="pagehead"><h1 class="h1">Khoá học 12 Unit</h1><p class="lead">Mỗi Unit là 1 tuần, 1 chủ đề. Học lần lượt 7 bước như một cuốn sách.</p>
-      <a class="btn big pri" href="#unit-${nx.n}-${nx.i}">Học tiếp: Unit ${nx.n} · ${STEPS[nx.i].t} →</a></div>
-    <div class="units">${DATA.units.map(u=>{const p=unitProgress(u.week);const P=DATA.plan.weeks.find(w=>w.w===u.week)||{};
-      return `<a class="ucard ${u.week===nx.n?"cur":""}" href="#unit-${u.week}"><div class="ucard-top"><span class="unum">Unit ${u.week}</span>${ring(p/STEPS.length,40,p===STEPS.length?"var(--ok)":"var(--accent)")}</div>
+    <div class="pagehead"><h1 class="h1">Khoá học 12 Unit</h1><p class="lead">Mỗi Unit là 1 tuần, 1 chủ đề. Học lần lượt từng bước như một cuốn sách. Sau mỗi 2 Unit có 1 bài ôn tập.</p>
+      <a class="btn big pri" href="#unit-${nx.n}-${nx.i}">Học tiếp: Unit ${nx.n} · ${S.t} →</a></div>
+    <div class="units">${DATA.units.map(u=>{const n=u.week,p=unitProgress(n),T=unitTotal(n);
+      return `<a class="ucard ${n===nx.n?"cur":""}" href="#unit-${n}"><div class="ucard-top"><span class="unum">Unit ${n}</span>${ring(p/T,40,p===T?"var(--ok)":"var(--accent)")}</div>
         <div class="utitle">${esc(u.topic_vi)}</div><div class="usub">${esc(u.topic_en)}</div>
-        <div class="ustat">${p===STEPS.length?"✓ Đã xong":p?`${p}/${STEPS.length} bước`:"Chưa bắt đầu"}</div></a>`}).join("")}</div>
+        <div class="ugoal">${esc(shortGoal(n))}</div>
+        <div class="ustat">${p===T?"✓ Đã xong":p?`${p}/${T} bước`:`Chưa bắt đầu · khoảng ${fmtMin(ST(n).reduce((a,s)=>a+s.min,0))}`}${n%2===0?" · có ôn tập":""}</div></a>`}).join("")}</div>
     <p class="foot"><a href="#giao-an">Xem lộ trình chi tiết 12 tuần</a> · <a href="#nguon">Sách và nguồn tham khảo</a></p></div>`;
 }
 
@@ -1551,37 +1562,59 @@ function modHTML(m){if(!m)return "";
       <div><h4>Tự kiểm tra</h4><ol class="q">${m.practice.map(q=>`<li>${esc(q.q)}<details><summary>Đáp án</summary><div class="good">${esc(q.a)}</div><div class="why">${esc(q.why_vi)}</div></details></li>`).join("")}</ol></div>
       ${isTeacher()?`<div class="teach"><b>Mẹo cho người dạy</b><ul>${m.teach_vi.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
     </div></details></section>`}
+
+/* review every 2 units: vocab quiz + key points of both units */
+function reviewHTML(n){
+  const units=[n-1,n].map(w=>DATA.units.find(x=>x.week===w)).filter(Boolean);
+  const words=units.flatMap(u=>u.vocab.map(v=>({...v,week:u.week})));
+  const seed=n*7919;const order=shuf(words.length,seed).slice(0,10);
+  const qs=order.map((wi,k)=>{const w=words[wi];const others=shuf(words.length,seed+k+1).filter(j=>j!==wi).slice(0,3);const opts=[wi,...others];const ord=shuf(4,seed+k*13);return {w,opts:ord.map(i=>words[opts[i]]),ans:ord.indexOf(0)}});
+  const Ls=[n-1,n].map(w=>(DATA.lessons||[]).find(x=>x.week===w)).filter(Boolean);
+  return `<section class="learn"><div class="learn-h"><span class="pill-sk">Ôn tập</span><h2 class="h2">Unit ${n-1} và Unit ${n}: 10 câu từ vựng</h2></div>
+    <p>Chọn từ tiếng Anh đúng với nghĩa tiếng Việt. Làm xong bấm Chấm.</p>
+    <ol class="q" id="rvq">${qs.map((q,k)=>`<li><b>${esc(q.w.vi)}</b><div class="opts">${q.opts.map((o,j)=>`<label class="opt"><input type="radio" name="rv${k}" value="${j}"><span class="let">${LET2[j]}</span><span>${esc(o.w)}</span></label>`).join("")}</div><div class="fb" data-rv="${k}"></div></li>`).join("")}</ol>
+    <div class="row"><button class="btn pri" id="rvCheck">Chấm</button><span id="rvOut" class="tscore"></span></div></section>
+    <section class="learn"><div class="learn-h"><span class="pill-sk">Nhớ lại</span><h2 class="h2">Điểm chính của 2 Unit</h2></div>
+    ${Ls.map(L=>`<details class="morebox" open><summary>Unit ${L.week}: ${esc((DATA.units.find(u=>u.week===L.week)||{}).topic_vi||"")}</summary><div class="stack" style="gap:12px;margin-top:10px">${L.modules.map(m=>`<div class="remember" data-sk="${esc(m.key)}"><h4>${esc(MODN[m.key]||m.key)}: ${esc(m.title)}</h4><ol>${(m.remember||[]).map(r=>`<li>${hl(esc(r))}</li>`).join("")}</ol></div>`).join("")}</div></details>`).join("")}
+    <p>Xem lại câu đã sai trong <a href="#tien-bo">Sổ lỗi sai</a>, và ôn từ đến hạn ở tab <a href="#tu-vung">Từ vựng</a>.</p></section>
+    <script type="application/json" id="rvData">${JSON.stringify(qs.map(q=>({a:q.ans,w:q.w.w}))).replace(/</g,"\\u003c")}<\/script>`}
+
 function renderUnit(n,si){
   const u=DATA.units.find(x=>x.week===n);if(!u){location.hash="#khoa-hoc";return}
-  if(si==null||isNaN(si)){si=STEPS.findIndex((_,i)=>!stepDone(n,i));if(si<0)si=0}
-  const S=STEPS[si];const L=(DATA.lessons||[]).find(x=>x.week===n);const m=L&&S.mod&&L.modules.find(x=>x.key===S.mod);
-  // build the week's exercises, then keep only this step's sections
+  const STP=ST(n);
+  if(si==null||isNaN(si)||si>=STP.length){si=STP.findIndex((_,i)=>!stepDone(n,i));if(si<0)si=0}
+  const S=STP[si];const L=(DATA.lessons||[]).find(x=>x.week===n);const m=L&&S.mod&&L.modules.find(x=>x.key===S.mod);
   renderWeek(n);
   const keep=S.secs.map(s=>document.getElementById("s-"+s)).filter(Boolean);
   keep.forEach(el=>el.remove());
   const ww=String(n).padStart(2,"0");
-  const sk=S.k==="T"?"var(--accent)":`var(--c-${S.k.toLowerCase()})`;
+  const skOf=s=>["T","RV"].includes(s.k)?"":s.k;
+  const sk=skOf(S)?`var(--c-${S.k.toLowerCase()})`:"var(--accent)";
+  const nx=nextStep();const away=!(nx.n===n&&nx.i===si);
   app.innerHTML=`<div class="unit">
     <aside class="toc"><a class="toc-back" href="#khoa-hoc">← Khoá học</a><div class="toc-u">Unit ${n}</div><div class="toc-t">${esc(u.topic_vi)}</div>
-      <ol class="toc-steps">${STEPS.map((s,i)=>`<li><a href="#unit-${n}-${i}" class="${i===si?"on":""} ${stepDone(n,i)?"fin":""}" data-sk="${s.k==="T"?"":s.k}"><span class="tn">${stepDone(n,i)?"✓":i+1}</span><span><b>${s.t}</b><small>${s.d}</small></span></a></li>`).join("")}</ol></aside>
-    <div class="ustage" data-sk="${S.k==="T"?"":S.k}">
-      <div class="ubar"><div class="ubar-t"><span>Unit ${n} · Bước ${si+1}/${STEPS.length}</span><b>${S.t}</b></div><div class="ubar-p"><i style="width:${Math.round(100*(si+1)/STEPS.length)}%;background:${sk}"></i></div></div>
+      <ol class="toc-steps">${STP.map((s,i)=>`<li><a href="#unit-${n}-${i}" class="${i===si?"on":""} ${stepDone(n,i)?"fin":""}" data-sk="${skOf(s)}"><span class="tn">${stepDone(n,i)?"✓":i+1}</span><span><b>${s.t}</b><small>${s.d} · ${fmtMin(s.min)}</small></span></a></li>`).join("")}</ol></aside>
+    <div class="ustage" data-sk="${skOf(S)}">
+      ${si===0?`<div class="ugoalbox"><b>Học xong Unit ${n}, bạn sẽ:</b> ${esc(unitGoal(n).replace(/^Học xong tuần \d+,\s*/i,""))}</div>`:""}
+      <div class="ubar"><div class="ubar-t"><span>Unit ${n} · Bước ${si+1}/${STP.length} · khoảng ${fmtMin(S.min)}</span><b>${S.t}</b></div><div class="ubar-p"><i style="width:${Math.round(100*(si+1)/STP.length)}%;background:${sk}"></i></div></div>
       ${modHTML(m)}
       <div id="practice" class="practice">${S.k==="T"?`<section class="learn"><div class="learn-h"><span class="pill-sk">Kiểm tra</span><h2 class="h2">Làm 2 đề full của Unit ${n}</h2></div>
         <div class="tests2"><a class="tbig" data-sk="L" href="#de-L${ww}"><b>Listening ${n}</b><span>40 câu · khoảng 30 phút · có audio</span></a><a class="tbig" data-sk="R" href="#de-R${ww}"><b>Reading ${n}</b><span>40 câu · 60 phút</span></a></div>
-        <p>Làm xong, xem câu sai trong tab <a href="#tien-bo">Tiến bộ</a> và ôn từ trong tab <a href="#tu-vung">Từ vựng</a>.</p></section>`:""}</div>
-      <div class="unav">${si>0?`<a class="btn big" href="#unit-${n}-${si-1}">← ${STEPS[si-1].t}</a>`:`<span></span>`}
-        <button class="btn big pri" id="stepDone">${stepDone(n,si)?"Đã xong · ":"Hoàn thành · "}${si<STEPS.length-1?`tiếp: ${STEPS[si+1].t} →`:"về Khoá học"}</button></div>
-    </div></div>`;
+        <p>Làm xong, xem câu sai trong tab <a href="#tien-bo">Tiến bộ</a> và ôn từ trong tab <a href="#tu-vung">Từ vựng</a>.</p></section>`:S.k==="RV"?reviewHTML(n):""}</div>
+      <div class="unav">${si>0?`<a class="btn big" href="#unit-${n}-${si-1}">← ${STP[si-1].t}</a>`:`<span></span>`}
+        <button class="btn big pri" id="stepDone">${stepDone(n,si)?"Đã xong · ":"Hoàn thành · "}${si<STP.length-1?`tiếp: ${STP[si+1].t} →`:"về Khoá học"}</button></div>
+    </div></div>
+    ${away?`<a class="backnow" href="#unit-${nx.n}-${nx.i}">↩ Về chỗ đang học: Unit ${nx.n} · ${ST(nx.n)[nx.i].t}</a>`:""}`;
   const pr=$("#practice");keep.forEach(el=>{el.querySelectorAll(".score input[data-done]").forEach(x=>x.closest("label").remove());pr.append(el)});
+  const rc=$("#rvCheck");if(rc){const data=JSON.parse($("#rvData").textContent);rc.onclick=()=>{let ok=0;data.forEach((q,k)=>{const c=$(`input[name="rv${k}"]:checked`);const good=c&&+c.value===q.a;ok+=!!good;$(`[data-rv="${k}"]`).innerHTML=good?'<span class="good">✓ Đúng</span>':`<span class="fix">→ ${esc(q.w)}</span>`});$("#rvOut").textContent=`${ok}/${data.length} đúng`;saveAttempt({kind:"week",ref:`w${ww}:review`,skill:"V",score:ok,total:data.length})}}
   $("#stepDone").onclick=()=>{const d=doneMap(n);S.secs.forEach(s=>d[s]=true);store.set("done:"+n,d);
-    if(si<STEPS.length-1)location.hash=`#unit-${n}-${si+1}`;else{toast(`Xong Unit ${n}!`);location.hash="#khoa-hoc"}};
+    if(si<STP.length-1)location.hash=`#unit-${n}-${si+1}`;else{toast(`Xong Unit ${n}!`);location.hash="#khoa-hoc"}};
 }
 
 /* home: one clear next step (overrides the earlier dashboard) */
 async function fillToday(){
   await RS.ready;const box=$("#today");if(!box)return;renderNav();
-  const nx=nextStep();const u=DATA.units.find(x=>x.week===nx.n);const S=STEPS[nx.i];
+  const nx=nextStep();const u=DATA.units.find(x=>x.week===nx.n);const S=ST(nx.n)[nx.i];
   const A=await loadAttempts();const full=A.filter(a=>a.kind==="test"&&a.total===40);
   const lb=k=>{const x=full.find(a=>a.skill===k);return x?x.band:"-"};
   let streak=0;{const d=new Date();for(;;){if(A.some(a=>new Date(a.at).toDateString()===d.toDateString())){streak++;d.setDate(d.getDate()-1)}else break}}
@@ -1590,7 +1623,7 @@ async function fillToday(){
   const di=(new Date().getDay()+6)%7;const L=(DATA.lessons||[]).find(x=>x.week===currentUnit());const ses=L&&L.sessions[di];
   box.innerHTML=`<div class="home">
     <div class="hello">${name?`Chào ${esc(name)} 👋`:"Chào bạn 👋"}</div>
-    <a class="nextcard" href="#unit-${nx.n}-${nx.i}"><div><div class="k">Học tiếp · Unit ${nx.n} · Bước ${nx.i+1}/${STEPS.length}</div><div class="t">${esc(S.t)}: ${esc(u.topic_vi)}</div><div class="d">${esc(S.d)}</div></div><span class="btn big">Bắt đầu →</span></a>
+    <a class="nextcard" href="#unit-${nx.n}-${nx.i}"><div><div class="k">Học tiếp · Unit ${nx.n} · Bước ${nx.i+1}/${unitTotal(nx.n)}</div><div class="t">${esc(S.t)}: ${esc(u.topic_vi)}</div><div class="d">${esc(S.d)}</div></div><span class="btn big">Bắt đầu →</span></a>
     <div class="minis">
       <a class="mini" href="#tien-bo"><b>${streak}🔥</b><span>ngày học liên tiếp</span></a>
       <a class="mini" data-sk="L" href="#de"><b>${lb("L")}</b><span>Listening (đề gần nhất)</span></a>
