@@ -338,6 +338,70 @@ ul.mini .min{font-family:var(--f-mono);font-size:12px;color:var(--muted);display
 .tipline{background:#fff8dc;border-radius:8px;padding:8px 12px;font-size:14px;color:#3d3416}
 .sessfocus{font-weight:700;color:var(--accent);font-size:16px}
 
+/* ===== calmer, book-like UI ===== */
+:root{--muted:#26324a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--muted:#dfe5ef}}
+:root[data-theme="dark"]{--muted:#dfe5ef}
+body{font-size:17px;line-height:1.7}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.06em}
+.note{color:var(--ink);font-size:15px}
+.nav a{font-size:15px;padding:8px 14px;color:var(--ink)}
+.nav a.on{background:var(--accent);color:#fff}
+main{padding-block:28px 96px}
+.page{display:flex;flex-direction:column;gap:28px;max-width:1080px;margin:0 auto}
+.pagehead{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.btn.big{font-size:16px;padding:12px 20px;border-radius:12px}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.ucard{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:16px;border:1.5px solid var(--line);background:var(--paper);text-decoration:none;color:var(--ink);transition:transform .12s,border-color .12s}
+.ucard:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ucard.cur{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ucard-top{display:flex;justify-content:space-between;align-items:center}
+.unum{font-weight:800;color:var(--accent);font-size:15px}
+.utitle{font-size:19px;font-weight:800;line-height:1.3}
+.usub{font-size:15px;color:var(--accent)}
+.ustat{font-size:14px;font-weight:600;margin-top:auto}
+.ring-bg{fill:none;stroke:var(--line);stroke-width:5}.ring-fg{fill:none;stroke-width:5;stroke-linecap:round}
+.foot{font-size:15px}
+.unit{display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;max-width:1180px;margin:0 auto;align-items:start}
+@media (max-width:900px){.unit{grid-template-columns:minmax(0,1fr)}.toc{position:static!important}}
+.toc{position:sticky;top:90px;display:flex;flex-direction:column;gap:8px}
+.toc-back{font-weight:600;text-decoration:none}
+.toc-u{font-weight:800;color:var(--accent);font-size:15px;margin-top:6px}.toc-t{font-size:20px;font-weight:800;line-height:1.3}
+.toc-steps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:4px}
+.toc-steps li{margin:0}
+.toc-steps a{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.toc-steps a small{display:block;font-size:13px;line-height:1.4}
+.toc-steps a .tn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--bg);border:1.5px solid var(--line)}
+.toc-steps a.on{background:var(--accent-soft)}
+.toc-steps a.on .tn{background:var(--sk,var(--accent));border-color:var(--sk,var(--accent));color:#fff}
+.toc-steps a.fin .tn{background:var(--ok);border-color:var(--ok);color:#fff}
+@media (max-width:900px){.toc-steps{flex-direction:row;overflow-x:auto;padding-bottom:4px}.toc-steps a{grid-template-columns:28px auto;white-space:nowrap}.toc-steps a small{display:none}}
+.ustage{display:flex;flex-direction:column;gap:28px;min-width:0}
+.ubar{display:flex;flex-direction:column;gap:8px}
+.ubar-t{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.ubar-t span{font-weight:600;color:var(--sk,var(--accent))}.ubar-t b{font-size:28px;font-weight:800;line-height:1.2}
+.ubar-p{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.ubar-p i{display:block;height:100%}
+.learn{display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:18px;background:var(--paper);border:1.5px solid var(--line)}
+.learn-h{display:flex;flex-direction:column;gap:6px}
+.pill-sk{align-self:flex-start;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--sk,var(--accent));color:#fff}
+.practice{display:flex;flex-direction:column;gap:28px}
+.practice>section{padding:24px;border-radius:18px;background:var(--paper);border:1.5px solid var(--line)}
+.unav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+.tests2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tbig{display:flex;flex-direction:column;gap:4px;padding:20px;border-radius:16px;background:var(--sk-s);border:1.5px solid var(--sk);text-decoration:none;color:var(--ink)}.tbig b{font-size:20px;color:var(--sk)}
+/* home */
+.home{display:flex;flex-direction:column;gap:22px;max-width:980px;margin:0 auto}
+.hello{font-size:30px;font-weight:800;line-height:1.25}
+.nextcard{text-decoration:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:28px;border-radius:22px;background:linear-gradient(135deg,var(--accent),#5b3fd1);color:#fff}
+.nextcard .k{font-weight:700;opacity:.95}.nextcard .t{font-size:28px;font-weight:800;line-height:1.25}.nextcard .d{font-size:16px}
+.nextcard .btn{background:#fff;color:var(--accent);border-color:#fff;font-weight:800}
+@media (max-width:640px){.nextcard{grid-template-columns:1fr}}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.mini{text-decoration:none;padding:16px 18px;border-radius:16px;background:var(--paper);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink)}
+.mini b{font-size:28px;font-weight:800;color:var(--sk,var(--accent))}.mini span{font-size:14px;font-weight:600}
+.sheet{padding:28px}
+.stack{gap:26px}
+a.btn{text-decoration:none}.tcard{padding:16px 18px;gap:10px}.tlist{font-size:14px}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -510,9 +574,11 @@ function route(){
   else if(h==="de"||/^de-[LR]\d\d/.test(h)){setNav("de");app.innerHTML='<div class="loading">Đang tải đề...</div>';Promise.all([loadTests(),loadTips()]).then(()=>{const mt=h.match(/^de-([LR]\d\d)(?:-p(\d))?$/);mt?renderTest(mt[1],mt[2]?+mt[2]:null):renderTests()}).catch(e=>{app.innerHTML=`<div class="loading">Không tải được đề (${esc(e.message)}).</div>`})}
   else if(h==="tu-vung"){setNav("tu-vung");loadTests().then(renderVocab).catch(()=>renderVocab())}
   else if(h==="nguon"){setNav("nguon");renderSources()}
+  else if(h==="khoa-hoc"){renderCourse()}
+  else if(/^unit-\d+/.test(h)){const mm=h.match(/^unit-(\d+)(?:-(\d))?$/)||[];renderUnit(+mm[1]||1,mm[2]!=null?+mm[2]:null)}
   else if(h==="tien-bo"){setNav("tien-bo");renderProgress()}
   else {setNav("tong-quan");renderOverview()}
-  scrollTo(0,0);
+  renderNav();scrollTo(0,0);
 }
 
 function rail(active,base="tuan-"){
@@ -981,13 +1047,13 @@ function renderTests(){
   const card=t=>{const k=t.kind==="listening"?"L":"R";const secs=k==="L"?t.parts:t.passages;const r=res(t.id);
     const best=r.full?`<span class="pill ok">Tốt nhất ${r.full}/40 · band ~${toBand(k,r.full)}</span>`:"";
     return `<div class="tcard" data-sk="${k}"><div class="row" style="justify-content:space-between;gap:6px"><b class="tt">${esc(t.title)}</b><span class="pill">${esc(t.level)}</span></div>
-    ${k==="R"?`<ol class="note tlist">${secs.map(s=>`<li>${esc(s.title)}</li>`).join("")}</ol>`:`<ol class="note tlist">${secs.map(s=>`<li>${esc(s.intro.replace(/^You will hear /,"").replace(/\.$/,""))}</li>`).join("")}</ol>`}
+    
     <div class="row"><a class="btn pri sm" href="#de-${t.id}">Làm full đề · ${k==="L"?"~30 phút":"60 phút"}</a>${best}</div>
     <div class="row">${secs.map((s,i)=>{const p=r.parts&&r.parts[i+1];return `<a class="btn sm" href="#de-${t.id}-p${i+1}">${k==="L"?"Part":"Passage"} ${i+1}${p!=null?` · ${p}/${(k==="L"?10:countQ(s))}`:""}</a>`}).join("")}</div></div>`};
   app.innerHTML=`<div class="stack">
   <div class="stack hero-band" style="gap:8px"><div class="eyebrow">${TESTS.listening.length} đề Listening · ${TESTS.reading.length} đề Reading · chấm điểm tự động</div>
     <h1 class="h1">Đề luyện full</h1>
-    <p class="lead">Làm từng Part/Passage lẻ để luyện, hoặc làm nguyên đề để đo band. Tuần nào làm đề số tuần đó (tuần 3 làm Listening 3, Reading 3). Đề 1-4 dễ hơn một chút, 5-8 đúng độ khó band 7, 9-12 khó hơn.</p>
+    <p class="lead">Unit nào làm đề số đó. Đề 1-4 dễ hơn, 5-8 đúng band 7, 9-12 khó hơn.</p>
     <div class="callout blue">Đây là đề <b>soạn mới theo đúng dạng thi thật</b>. Mỗi tuần làm thêm 1 đề chính thức miễn phí ở cuối trang.</div></div>
   ${TIPS&&TIPS.skills&&TIPS.skills.L?`<div class="cols">${[["L","Listening"],["R","Reading"]].map(([k,n])=>`<details class="tipbox" data-sk="${k}"><summary>💡 6 trick ngày thi: ${n}</summary><ol>${(TIPS.skills[k]||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`).join("")}</div>`:""}
   <section class="stack" data-sk="L" style="gap:12px"><div class="sec-h"><span class="tag">L</span><h2 class="h2">Listening (40 câu, có audio)</h2></div><div class="tgrid">${TESTS.listening.map(card).join("")}</div></section>
@@ -1430,6 +1496,109 @@ async function fillToday(){
     <div class="tcardx"><div class="eyebrow">Band gần nhất (đề full)</div><div class="bigs"><div data-sk="L"><b>${lb("L")}</b><span>Listening</span></div><div data-sk="R"><b>${lb("R")}</b><span>Reading</span></div></div>
       <div class="row"><a class="btn sm" href="#de-L${ww}" style="text-decoration:none">Đề Listening ${week}</a><a class="btn sm" href="#de-R${ww}" style="text-decoration:none">Đề Reading ${week}</a></div></div>
     <div class="tcardx"><div class="eyebrow">Tiến độ</div><div class="bigs"><div><b>${todayN}</b><span>bài hôm nay</span></div><div><b>${A.length}</b><span>tổng số lần</span></div></div><a class="btn sm" href="#tien-bo" style="text-decoration:none">Xem tiến bộ và sổ lỗi sai →</a></div>
+  </div>`;
+  const sd=$("#startD");sd&&sd.addEventListener("change",async()=>{await setStartDate(sd.value);fillToday()});
+}
+
+/* ================= book-style course: Units (weeks) and Steps ================= */
+const STEPS=[
+  {k:"V",t:"Từ vựng",d:"16 từ, điền từ, paraphrase",secs:["vocab","gap","para"],mod:"V"},
+  {k:"R",t:"Reading",d:"Đọc 1 bài, làm câu hỏi",secs:["read"],mod:"R"},
+  {k:"L",t:"Listening",d:"Nghe và chép chính tả",secs:["listen"],mod:"L"},
+  {k:"G",t:"Ngữ pháp",d:"1 điểm ngữ pháp, sửa lỗi",secs:["gram"],mod:"G"},
+  {k:"W",t:"Writing",d:"Đọc bài mẫu, tự viết",secs:["write"],mod:"W"},
+  {k:"S",t:"Speaking",d:"Trả lời Part 1, 2, 3",secs:["speak"],mod:"S"},
+  {k:"T",t:"Kiểm tra cuối Unit",d:"1 đề Listening, 1 đề Reading",secs:["unittest"],mod:null}];
+const doneMap=n=>store.get("done:"+n,{});
+const stepDone=(n,i)=>{const d=doneMap(n);return STEPS[i].secs.every(s=>d[s])};
+const unitProgress=n=>STEPS.filter((_,i)=>stepDone(n,i)).length;
+function currentUnit(){const st=getStartDate();if(st){const w=Math.floor((Date.now()-new Date(st))/864e5/7)+1;if(w>=1)return Math.min(12,w)}
+  for(let n=1;n<=12;n++)if(unitProgress(n)<STEPS.length)return n;return 12}
+function nextStep(){let n=currentUnit();for(let k=0;k<12;k++){const u=((n-1+k)%12)+1;const i=STEPS.findIndex((_,j)=>!stepDone(u,j));if(i>=0)return {n:u,i}}return {n,i:0}}
+const isTeacher=()=>!!RS.owner;
+function ring(p,size=46,sk){const r=size/2-4,c=2*Math.PI*r;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-bg"/><circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-fg" style="stroke:${sk||"var(--accent)"}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`}
+
+function renderNav(){const nav=$(".nav");if(!nav)return;
+  const items=[["tong-quan","Hôm nay"],["khoa-hoc","Khoá học"],["de","Đề luyện"],["tu-vung","Từ vựng"],["tien-bo","Tiến bộ"]];
+  if(isTeacher())items.push(["bai-giang-1","Giáo án","giang"]);
+  nav.innerHTML=items.map(([h,t,k])=>`<a href="#${h}" data-nav="${k||h}">${t}</a>`).join("");
+  const cur=location.hash.replace("#","")||"tong-quan";const key=cur.startsWith("unit")||cur.startsWith("tuan")?"khoa-hoc":cur.startsWith("de")?"de":cur.startsWith("bai-giang")?"giang":cur;setNav(key)}
+
+/* course = table of contents */
+function renderCourse(){
+  const nx=nextStep();
+  app.innerHTML=`<div class="page">
+    <div class="pagehead"><h1 class="h1">Khoá học 12 Unit</h1><p class="lead">Mỗi Unit là 1 tuần, 1 chủ đề. Học lần lượt 7 bước như một cuốn sách.</p>
+      <a class="btn big pri" href="#unit-${nx.n}-${nx.i}">Học tiếp: Unit ${nx.n} · ${STEPS[nx.i].t} →</a></div>
+    <div class="units">${DATA.units.map(u=>{const p=unitProgress(u.week);const P=DATA.plan.weeks.find(w=>w.w===u.week)||{};
+      return `<a class="ucard ${u.week===nx.n?"cur":""}" href="#unit-${u.week}"><div class="ucard-top"><span class="unum">Unit ${u.week}</span>${ring(p/STEPS.length,40,p===STEPS.length?"var(--ok)":"var(--accent)")}</div>
+        <div class="utitle">${esc(u.topic_vi)}</div><div class="usub">${esc(u.topic_en)}</div>
+        <div class="ustat">${p===STEPS.length?"✓ Đã xong":p?`${p}/${STEPS.length} bước`:"Chưa bắt đầu"}</div></a>`}).join("")}</div>
+    <p class="foot"><a href="#giao-an">Xem lộ trình chi tiết 12 tuần</a> · <a href="#nguon">Sách và nguồn tham khảo</a></p></div>`;
+}
+
+/* one unit = steps; one step per screen: short lesson, then practice */
+function modHTML(m){if(!m)return "";
+  return `<section class="learn" data-sk="${esc(m.key)}"><div class="learn-h"><span class="pill-sk">Học nhanh</span><h2 class="h2">${esc(m.title)}</h2></div>
+    ${m.remember?`<div class="remember"><h4>Nhớ 3 điều</h4><ol>${m.remember.map(r=>`<li>${hl(esc(r))}</li>`).join("")}</ol></div>`:""}
+    ${m.tip?`<div class="tipline">💡 ${esc(m.tip)}</div>`:""}
+    <details class="morebox"><summary>Đọc giải thích đầy đủ</summary><div class="stack" style="gap:14px;margin-top:12px">
+      <div class="why-box"><b>Vì sao quan trọng:</b> ${esc(m.why_vi)}</div>
+      <div><h4>Lý thuyết</h4><ul>${m.points.map(p=>`<li>${hl(esc(p))}</li>`).join("")}</ul></div>
+      <div><h4>Cách làm từng bước</h4><ol class="num">${m.steps.map(p=>`<li><span>${hl(esc(p.replace(/^Bước \d+[:.]?\s*/,"")))}</span></li>`).join("")}</ol></div>
+      <div><h4>Ví dụ</h4><div class="stack" style="gap:8px">${m.examples.map(e=>`<div class="exb"><div class="ex-en">${esc(e.en)}</div><div>${esc(e.vi)}</div></div>`).join("")}</div></div>
+      <div class="trap-box"><h4>Bẫy hay gặp</h4><ul>${m.traps.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>
+      <div><h4>Tự kiểm tra</h4><ol class="q">${m.practice.map(q=>`<li>${esc(q.q)}<details><summary>Đáp án</summary><div class="good">${esc(q.a)}</div><div class="why">${esc(q.why_vi)}</div></details></li>`).join("")}</ol></div>
+      ${isTeacher()?`<div class="teach"><b>Mẹo cho người dạy</b><ul>${m.teach_vi.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
+    </div></details></section>`}
+function renderUnit(n,si){
+  const u=DATA.units.find(x=>x.week===n);if(!u){location.hash="#khoa-hoc";return}
+  if(si==null||isNaN(si)){si=STEPS.findIndex((_,i)=>!stepDone(n,i));if(si<0)si=0}
+  const S=STEPS[si];const L=(DATA.lessons||[]).find(x=>x.week===n);const m=L&&S.mod&&L.modules.find(x=>x.key===S.mod);
+  // build the week's exercises, then keep only this step's sections
+  renderWeek(n);
+  const keep=S.secs.map(s=>document.getElementById("s-"+s)).filter(Boolean);
+  keep.forEach(el=>el.remove());
+  const ww=String(n).padStart(2,"0");
+  const sk=S.k==="T"?"var(--accent)":`var(--c-${S.k.toLowerCase()})`;
+  app.innerHTML=`<div class="unit">
+    <aside class="toc"><a class="toc-back" href="#khoa-hoc">← Khoá học</a><div class="toc-u">Unit ${n}</div><div class="toc-t">${esc(u.topic_vi)}</div>
+      <ol class="toc-steps">${STEPS.map((s,i)=>`<li><a href="#unit-${n}-${i}" class="${i===si?"on":""} ${stepDone(n,i)?"fin":""}" data-sk="${s.k==="T"?"":s.k}"><span class="tn">${stepDone(n,i)?"✓":i+1}</span><span><b>${s.t}</b><small>${s.d}</small></span></a></li>`).join("")}</ol></aside>
+    <div class="ustage" data-sk="${S.k==="T"?"":S.k}">
+      <div class="ubar"><div class="ubar-t"><span>Unit ${n} · Bước ${si+1}/${STEPS.length}</span><b>${S.t}</b></div><div class="ubar-p"><i style="width:${Math.round(100*(si+1)/STEPS.length)}%;background:${sk}"></i></div></div>
+      ${modHTML(m)}
+      <div id="practice" class="practice">${S.k==="T"?`<section class="learn"><div class="learn-h"><span class="pill-sk">Kiểm tra</span><h2 class="h2">Làm 2 đề full của Unit ${n}</h2></div>
+        <div class="tests2"><a class="tbig" data-sk="L" href="#de-L${ww}"><b>Listening ${n}</b><span>40 câu · khoảng 30 phút · có audio</span></a><a class="tbig" data-sk="R" href="#de-R${ww}"><b>Reading ${n}</b><span>40 câu · 60 phút</span></a></div>
+        <p>Làm xong, xem câu sai trong tab <a href="#tien-bo">Tiến bộ</a> và ôn từ trong tab <a href="#tu-vung">Từ vựng</a>.</p></section>`:""}</div>
+      <div class="unav">${si>0?`<a class="btn big" href="#unit-${n}-${si-1}">← ${STEPS[si-1].t}</a>`:`<span></span>`}
+        <button class="btn big pri" id="stepDone">${stepDone(n,si)?"Đã xong · ":"Hoàn thành · "}${si<STEPS.length-1?`tiếp: ${STEPS[si+1].t} →`:"về Khoá học"}</button></div>
+    </div></div>`;
+  const pr=$("#practice");keep.forEach(el=>{el.querySelectorAll(".score input[data-done]").forEach(x=>x.closest("label").remove());pr.append(el)});
+  $("#stepDone").onclick=()=>{const d=doneMap(n);S.secs.forEach(s=>d[s]=true);store.set("done:"+n,d);
+    if(si<STEPS.length-1)location.hash=`#unit-${n}-${si+1}`;else{toast(`Xong Unit ${n}!`);location.hash="#khoa-hoc"}};
+}
+
+/* home: one clear next step (overrides the earlier dashboard) */
+async function fillToday(){
+  await RS.ready;const box=$("#today");if(!box)return;renderNav();
+  const nx=nextStep();const u=DATA.units.find(x=>x.week===nx.n);const S=STEPS[nx.i];
+  const A=await loadAttempts();const full=A.filter(a=>a.kind==="test"&&a.total===40);
+  const lb=k=>{const x=full.find(a=>a.skill===k);return x?x.band:"-"};
+  let streak=0;{const d=new Date();for(;;){if(A.some(a=>new Date(a.at).toDateString()===d.toDateString())){streak++;d.setDate(d.getDate()-1)}else break}}
+  const due=Object.values(saved()).filter(v=>v.due<=Date.now()).length;
+  const name=(RS.me&&RS.me.name)||"";const start=getStartDate();
+  const di=(new Date().getDay()+6)%7;const L=(DATA.lessons||[]).find(x=>x.week===currentUnit());const ses=L&&L.sessions[di];
+  box.innerHTML=`<div class="home">
+    <div class="hello">${name?`Chào ${esc(name)} 👋`:"Chào bạn 👋"}</div>
+    <a class="nextcard" href="#unit-${nx.n}-${nx.i}"><div><div class="k">Học tiếp · Unit ${nx.n} · Bước ${nx.i+1}/${STEPS.length}</div><div class="t">${esc(S.t)}: ${esc(u.topic_vi)}</div><div class="d">${esc(S.d)}</div></div><span class="btn big">Bắt đầu →</span></a>
+    <div class="minis">
+      <a class="mini" href="#tien-bo"><b>${streak}🔥</b><span>ngày học liên tiếp</span></a>
+      <a class="mini" data-sk="L" href="#de"><b>${lb("L")}</b><span>Listening (đề gần nhất)</span></a>
+      <a class="mini" data-sk="R" href="#de"><b>${lb("R")}</b><span>Reading (đề gần nhất)</span></a>
+      <a class="mini" data-sk="V" href="#tu-vung"><b>${due}</b><span>từ cần ôn hôm nay</span></a>
+    </div>
+    ${isTeacher()&&ses?`<a class="mini" href="#bai-giang-${currentUnit()}-${di}" style="flex-direction:row;gap:12px;align-items:center"><span style="font-size:22px">🧑‍🏫</span><span><b style="font-size:17px;color:var(--ink)">Giáo án hôm nay: ${esc(ses.title)}</b><br>${ses.minutes} phút · bấm để mở kế hoạch buổi dạy</span></a>`:""}
+    <details class="morebox"><summary>${start?`Ngày bắt đầu khoá: ${esc(start)}`:"Đặt ngày bắt đầu khoá để app tự biết đang ở Unit nào"}</summary><div class="row" style="margin-top:10px"><input type="date" class="gap" id="startD" value="${esc(start)}" style="min-width:170px"></div></details>
   </div>`;
   const sd=$("#startD");sd&&sd.addEventListener("change",async()=>{await setStartDate(sd.value);fillToday()});
 }
