@@ -405,6 +405,36 @@ a.btn{text-decoration:none}.tcard{padding:16px 18px;gap:10px}.tlist{font-size:14
 .ugoalbox{padding:16px 20px;border-radius:16px;background:var(--ok-soft);border:1.5px solid var(--ok);font-size:16px}
 .backnow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px;white-space:nowrap}
 
+/* reading split view: each side scrolls on its own (like the computer test) */
+.rsplit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;height:calc(100dvh - 150px);min-height:460px;align-items:stretch}
+.rsplit .rpass,.rsplit .rq{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--paper);max-height:none;position:static}
+.rsplit .rq{background:var(--bg)}
+@media (max-width:900px){.rsplit{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46%) minmax(0,54%);height:calc(100dvh - 130px)}}
+.passage p{line-height:1.85;font-size:17px}
+/* highlights and notes */
+mark.uh{border-radius:3px;cursor:pointer;color:inherit}
+mark.uh-y{background:#ffe873}mark.uh-b{background:#bfe3ff}
+mark.has-note{border-bottom:2px dotted #c8402a}
+mark.ev{background:#ffd166;outline:2px solid #e09f00;border-radius:3px;color:inherit;animation:evp 1.2s ease-out 2}
+@keyframes evp{50%{background:#fff1b8}}
+.hlbtn{display:flex;gap:6px;background:#18212f;padding:6px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.hlbtn button{border:none;font-weight:700;font-size:15px;padding:10px 14px;border-radius:9px;min-height:44px;background:#ffe873;color:#222}
+.hlbtn button.hb{background:#bfe3ff}.hlbtn button.hn{background:#fff}
+.notepop{position:fixed;z-index:70;width:min(360px,calc(100vw - 16px));background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
+.notepop .np-q{font-style:italic;font-size:14px}
+.notepop textarea{font-size:16px}
+/* evidence */
+.evline{margin-top:6px;padding:8px 12px;border-left:3px solid #e09f00;background:#fff8e1;border-radius:0 8px 8px 0;font-size:15px;color:#2b2410}
+.evline .evk{font-weight:700}.evline q{font-style:italic}
+.linkbtn{border:none;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:2px 0}
+/* tablet: touch targets and no auto-zoom on inputs */
+input.gap,select.gap,textarea,.lin{font-size:16px!important;min-height:40px}
+.btn{min-height:44px}.btn.sm{min-height:36px}
+.opt{padding:10px 12px;min-height:44px;align-items:center}
+.opt input{width:20px;height:20px}
+.qi.qrow select.gap{min-height:44px}
+@media (hover:none){.nav a{padding:10px 16px}}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -544,20 +574,80 @@ $("#searchForm").addEventListener("submit",e=>{e.preventDefault();const v=$("#se
   const r=$("#searchBox").getBoundingClientRect();showDict(v.split(/\s+/)[0],Math.min(r.left+r.width/2,innerWidth-200),r.bottom);
   if(DICT&&!lookup(v).entries.length&&!VI[v.toLowerCase()])toast("Từ điển đi kèm chỉ có các từ xuất hiện trong bộ bài. Dùng link Cambridge trong khung.")});
 
-/* passage highlighter */
-const hlb=document.createElement("div");hlb.className="hlbtn";hlb.hidden=true;hlb.innerHTML='<button type="button" id="hlDo">Tô vàng</button>';document.body.appendChild(hlb);
-let hlRange=null;
-document.addEventListener("mouseup",hlCheck);document.addEventListener("touchend",()=>setTimeout(hlCheck,50));
-function hlCheck(e){if(e&&e.target&&e.target.closest&&e.target.closest(".hlbtn"))return;const sel=getSelection();
-  if(!sel||sel.isCollapsed||!String(sel).trim()){hlb.hidden=true;return}
-  const r=sel.getRangeAt(0);const pa=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement;
-  if(!pa.closest(".passage p")){hlb.hidden=true;return}
-  hlRange=r.cloneRange();const b=r.getBoundingClientRect();hlb.hidden=false;hlb.style.left=Math.max(8,Math.min(innerWidth-110,b.left+b.width/2-45))+"px";hlb.style.top=Math.max(8,b.top-44)+"px"}
+/* passage highlights and notes (saved per passage, touch friendly) */
+const hlb=document.createElement("div");hlb.className="hlbtn";hlb.hidden=true;
+hlb.innerHTML='<button type="button" data-hc="y">Tô vàng</button><button type="button" data-hc="b" class="hb">Tô xanh</button><button type="button" data-hc="n" class="hn">📝 Ghi chú</button>';
+document.body.appendChild(hlb);
+const notePop=document.createElement("div");notePop.className="notepop";notePop.hidden=true;document.body.appendChild(notePop);
+let hlRange=null,hlTimer=null;
+const annoKey=scope=>"anno:"+scope;
+function textOffsets(p,range){ // character offsets of range inside paragraph p
+  const pre=document.createRange();pre.selectNodeContents(p);pre.setEnd(range.startContainer,range.startOffset);
+  const s=pre.toString().length;return [s,s+range.toString().length]}
+function rangeFromOffsets(p,s,e){const r=document.createRange();let pos=0,started=false;
+  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);let node;
+  while((node=w.nextNode())){const L=node.textContent.length;
+    if(!started&&s<=pos+L){r.setStart(node,Math.max(0,s-pos));started=true}
+    if(started&&e<=pos+L){r.setEnd(node,Math.max(0,e-pos));return r}
+    pos+=L}
+  return null}
+function wrapRange(range,cls,id){ // wrap every text node piece in the range
+  const nodes=[];const w=document.createTreeWalker(range.commonAncestorContainer.nodeType===1?range.commonAncestorContainer:range.commonAncestorContainer.parentNode,NodeFilter.SHOW_TEXT);
+  let n;while((n=w.nextNode()))if(range.intersectsNode(n))nodes.push(n);
+  nodes.forEach(t=>{let st=t===range.startContainer?range.startOffset:0,en=t===range.endContainer?range.endOffset:t.textContent.length;if(en<=st)return;
+    let mid=t;if(st>0)mid=t.splitText(st);if(en-st<mid.textContent.length)mid.splitText(en-st);
+    const m=document.createElement("mark");m.className=cls;if(id)m.dataset.aid=id;mid.parentNode.insertBefore(m,mid);m.appendChild(mid)})}
+function applyAnno(box){const scope=box.dataset.anno;if(!scope)return;
+  box.querySelectorAll("mark.uh").forEach(m=>m.replaceWith(...m.childNodes));box.normalize();
+  for(const a of store.get(annoKey(scope),[])){const p=box.querySelector(`p[data-pk="${a.p}"]`);if(!p)continue;const r=rangeFromOffsets(p,a.s,a.e);if(!r)continue;
+    wrapRange(r,"uh uh-"+(a.c||"y")+(a.note?" has-note":""),a.id)}}
+function selInPassage(){const sel=getSelection();if(!sel||sel.isCollapsed||!String(sel).trim())return null;
+  const r=sel.getRangeAt(0);const el=n=>n.nodeType===1?n:n.parentElement;
+  const p1=el(r.startContainer).closest("[data-pk]"),p2=el(r.endContainer).closest("[data-pk]");
+  if(!p1||p1!==p2)return null;const box=p1.closest("[data-anno]");if(!box)return null;return {r,p:p1,box}}
+function hlCheck(){const s=selInPassage();if(!s){hlb.hidden=true;return}
+  hlRange=s;const b=s.r.getBoundingClientRect();hlb.hidden=false;
+  const top=b.bottom+10+hlb.offsetHeight>innerHeight?b.top-hlb.offsetHeight-10:b.bottom+10; // below the selection (iOS shows its own menu above)
+  hlb.style.left=Math.max(8,Math.min(innerWidth-hlb.offsetWidth-8,b.left+b.width/2-hlb.offsetWidth/2))+"px";hlb.style.top=Math.max(8,top)+"px"}
+document.addEventListener("selectionchange",()=>{clearTimeout(hlTimer);hlTimer=setTimeout(hlCheck,250)});
+document.addEventListener("mouseup",()=>setTimeout(hlCheck,10));
 hlb.addEventListener("mousedown",e=>e.preventDefault());
-hlb.addEventListener("click",()=>{if(!hlRange)return;const m=document.createElement("mark");m.className="uh";
-  try{hlRange.surroundContents(m)}catch(e){const frag=hlRange.extractContents();m.appendChild(frag);hlRange.insertNode(m)}
-  getSelection().removeAllRanges();hlb.hidden=true;hlRange=null});
-document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.uh");if(m&&getSelection().isCollapsed){e.stopImmediatePropagation();m.replaceWith(...m.childNodes)}},true);
+hlb.addEventListener("click",e=>{const btn=e.target.closest("[data-hc]");if(!btn||!hlRange)return;const {r,p,box}=hlRange;
+  const [s,en]=textOffsets(p,r);if(en<=s)return;const c=btn.dataset.hc==="b"?"b":"y";
+  const list=store.get(annoKey(box.dataset.anno),[]);const id="a"+Date.now().toString(36);
+  const item={id,p:p.dataset.pk,s,e:en,c,t:r.toString().slice(0,200)};list.push(item);store.set(annoKey(box.dataset.anno),list);
+  getSelection().removeAllRanges();hlb.hidden=true;hlRange=null;applyAnno(box);
+  if(btn.dataset.hc==="n"){const m=box.querySelector(`mark[data-aid="${id}"]`);m&&openNote(m)}});
+function openNote(m){const box=m.closest("[data-anno]");const scope=box.dataset.anno;const list=store.get(annoKey(scope),[]);const a=list.find(x=>x.id===m.dataset.aid);if(!a)return;
+  const b=m.getBoundingClientRect();
+  notePop.innerHTML=`<div class="np-q">“${esc(a.t)}”</div><textarea rows="3" placeholder="Ghi chú của bạn: từ khoá, paraphrase, vì sao chọn đáp án...">${esc(a.note||"")}</textarea>
+    <div class="row"><button class="btn sm pri" data-np="save">Lưu</button><button class="btn sm" data-np="y">Vàng</button><button class="btn sm" data-np="b">Xanh</button><button class="btn sm" data-np="del">Xoá tô</button><button class="btn sm" data-np="close">Đóng</button></div>`;
+  notePop.hidden=false;notePop.style.left=Math.max(8,Math.min(innerWidth-notePop.offsetWidth-8,b.left))+"px";
+  notePop.style.top=Math.max(8,Math.min(innerHeight-notePop.offsetHeight-8,b.bottom+8))+"px";
+  const ta=notePop.querySelector("textarea");
+  notePop.onclick=ev=>{const k=ev.target.dataset&&ev.target.dataset.np;if(!k)return;const L=store.get(annoKey(scope),[]);const i=L.findIndex(x=>x.id===a.id);if(i<0)return;
+    if(k==="save")L[i].note=ta.value.trim();if(k==="y"||k==="b")L[i].c=k;if(k==="del")L.splice(i,1);
+    if(k!=="close")store.set(annoKey(scope),L);notePop.hidden=true;applyAnno(box)}}
+document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.uh");if(m&&getSelection().isCollapsed){e.stopImmediatePropagation();e.preventDefault();openNote(m);return}
+  if(!notePop.hidden&&!e.target.closest(".notepop"))notePop.hidden=true},true);
+
+/* evidence: highlight a quoted span in the passage or transcript */
+const normQ=s=>s.replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ").trim();
+function showEvidence(q,loc){
+  $$("mark.ev").forEach(m=>m.replaceWith(...m.childNodes));
+  const cands=[...$$(".passage p"),...$$(".tlines .tl")];
+  let hit=null;for(const el of cands){if(normQ(el.textContent).includes(normQ(q))){hit=el;break}}
+  if(!hit){toast("Không tìm thấy đoạn này trên màn hình. Mở đúng Passage/Part rồi thử lại.");return}
+  const sec=hit.closest(".tsec");if(sec&&sec.hidden){const t=$(`[data-ptab="${sec.dataset.sec}"]`);t&&t.click()}
+  const txt=hit.textContent;let idx=txt.indexOf(q);
+  if(idx<0){const nq=normQ(q);const map=[];let flat="";for(let i=0;i<txt.length;i++){const c=txt[i].replace(/[’‘]/,"'").replace(/[“”]/,'"');if(/\s/.test(c)&&/\s$/.test(flat))continue;map.push(i);flat+=/\s/.test(c)?" ":c}
+    const j=flat.indexOf(nq);if(j>=0){idx=map[j];const endI=map[j+nq.length-1]+1;const r=rangeFromOffsets(hit,idx,endI);r&&wrapRange(r,"ev")}}
+  else{const r=rangeFromOffsets(hit,idx,idx+q.length);r&&wrapRange(r,"ev")}
+  const m=hit.querySelector("mark.ev")||hit;m.scrollIntoView({behavior:"smooth",block:"center"});
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ev]");if(!b)return;e.preventDefault();showEvidence(b.dataset.ev,b.dataset.loc)});
+function evHTML(evs){return (evs||[]).filter(Boolean).map(e=>`<div class="evline"><span class="evk">📌 ${esc(e.loc||"")}</span> <q>${esc(e.q)}</q> <button type="button" class="linkbtn" data-ev="${esc(e.q)}" data-loc="${esc(e.loc||"")}">Xem trong bài →</button></div>`).join("")}
+
 
 /* saved words + spaced review (Leitner boxes) */
 function saved(){return store.get("saved",{})}
@@ -736,13 +826,13 @@ function renderWeek(n){
   const bank=[...new Set(u.gapfill.items.map(i=>i.a))].sort();
   h+=`<section class="stack" data-sk="V" id="s-gap" style="gap:12px">${secHead(n,"gap",2,"Điền từ","dùng đúng dạng của từ")}
     <div class="box note">Từ gợi ý: ${bank.map(b=>`<b>${esc(b)}</b>`).join(" · ")}</div>
-    <ol class="q" id="gapList">${u.gapfill.items.map((it,i)=>{const parts=it.s.split("___");return `<li>${esc(parts[0])}<input class="gap" data-ans="${esc(it.a)}" aria-label="Chỗ trống ${i+1}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(parts.slice(1).join("___"))} <span class="fb"></span></li>`}).join("")}</ol>
+    <ol class="q" id="gapList">${u.gapfill.items.map((it,i)=>{const parts=it.s.split("___");return `<li>${esc(parts[0])}<input class="gap" data-ans="${esc(it.a)}" aria-label="Chỗ trống ${i+1}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(parts.slice(1).join("___"))} <span class="fb"></span>${it.why_vi?`<div class="why" hidden>${esc(it.why_vi)}</div>`:""}</li>`}).join("")}</ol>
     <div class="row"><button class="btn pri" data-check="gap">Chấm điểm</button><span class="timer" data-out="gap"></span></div></section>`;
 
   // 2 paraphrase
   const shuffled=u.paraphrase.map((p,i)=>({b:p.b,i})).sort((a,b)=>a.b.localeCompare(b.b));
   h+=`<section class="stack" data-sk="V" id="s-para" style="gap:12px">${secHead(n,"para",3,"Paraphrase","đề bài dùng từ A, bài đọc/bài nghe dùng từ B")}
-    <ol class="q">${u.paraphrase.map((p,i)=>`<li><b>${esc(p.a)}</b> = <select class="gap" data-ans="${i}" aria-label="Chọn từ đồng nghĩa với ${esc(p.a)}"><option value="">chọn...</option>${shuffled.map(s=>`<option value="${s.i}">${esc(s.b)}</option>`).join("")}</select> <span class="fb"></span></li>`).join("")}</ol>
+    <ol class="q">${u.paraphrase.map((p,i)=>`<li><b>${esc(p.a)}</b> = <select class="gap" data-ans="${i}" aria-label="Chọn từ đồng nghĩa với ${esc(p.a)}"><option value="">chọn...</option>${shuffled.map(s=>`<option value="${s.i}">${esc(s.b)}</option>`).join("")}</select> <span class="fb"></span>${p.why_vi?`<div class="why" hidden>${esc(p.why_vi)}</div>`:""}</li>`).join("")}</ol>
     <div class="row"><button class="btn pri" data-check="para">Chấm điểm</button><span class="timer" data-out="para"></span></div></section>`;
 
   // 3 grammar
@@ -754,27 +844,27 @@ function renderWeek(n){
   // 4 reading
   h+=`<section class="stack" data-sk="R" id="s-read" style="gap:14px">${secHead(n,"read",5,"Reading","nên làm trong 20 phút")}
     <div class="row">${timerWidget("tRead",20)}</div>
-    <p class="note">Mẹo: bôi đen một cụm từ trong bài rồi bấm <b>Tô vàng</b> để đánh dấu từ khoá (bấm lại vào chỗ đã tô để xoá).</p><div class="box"><h3 class="h3" style="margin-bottom:10px">${esc(R.title)}</h3><div class="passage" data-week="${n}">${R.paras.map((p,i)=>`<p><span class="pl">${LET[i]}</span>${esc(p)}</p>`).join("")}</div></div>`;
+    <p class="note">Mẹo: bôi đen một cụm từ trong bài rồi bấm <b>Tô vàng</b> để đánh dấu từ khoá (bấm lại vào chỗ đã tô để xoá).</p><div class="box"><h3 class="h3" style="margin-bottom:10px">${esc(R.title)}</h3><div class="passage" data-week="${n}" data-anno="w${n}">${R.paras.map((p,i)=>`<p data-pk="r${i}"><span class="pl">${LET[i]}</span>${esc(p)}</p>`).join("")}</div></div>`;
   let qn=1;
   R.tasks.forEach((t,ti)=>{
     if(t.type==="tfng"||t.type==="ynng"){
       const opts=t.type==="tfng"?["TRUE","FALSE","NOT GIVEN"]:["YES","NO","NOT GIVEN"];
       h+=`<div class="stack" style="gap:10px" data-task="${ti}"><h3 class="h3">Câu ${qn}-${qn+t.items.length-1} · ${opts.join(" / ")}</h3><p class="note">${esc(t.instr_vi)}</p>
-      <ol class="q" start="${qn}">${t.items.map(it=>`<li>${esc(it.q)}<br><select class="gap" data-ans="${esc(it.a)}"><option value="">chọn...</option>${opts.map(o=>`<option>${o}</option>`).join("")}</select> <span class="fb"></span><div class="why" hidden>${esc(it.why_vi)}</div></li>`).join("")}</ol></div>`;
+      <ol class="q" start="${qn}">${t.items.map(it=>`<li>${esc(it.q)}<br><select class="gap" data-ans="${esc(it.a)}"><option value="">chọn...</option>${opts.map(o=>`<option>${o}</option>`).join("")}</select> <span class="fb"></span><div class="why" hidden>${esc(it.why_vi)}${evHTML([it.ev])}</div></li>`).join("")}</ol></div>`;
       qn+=t.items.length;
     } else if(t.type==="headings"){
       h+=`<div class="stack" style="gap:10px" data-task="${ti}"><h3 class="h3">Câu ${qn}-${qn+R.paras.length-1} · Matching headings</h3><p class="note">${esc(t.instr_vi)}</p>
       <div class="box"><b>Danh sách heading</b><ol style="list-style:none;padding:0">${t.options.map((o,i)=>`<li><b style="font-family:var(--f-mono);display:inline-block;min-width:34px">${ROMAN[i]}</b>${esc(o)}</li>`).join("")}</ol></div>
-      <ol class="q" start="${qn}">${t.answers.map((a,i)=>`<li>Đoạn <b>${LET[i]}</b> <select class="gap" data-ans="${a}"><option value="">chọn...</option>${t.options.map((o,j)=>`<option value="${j}">${ROMAN[j]}</option>`).join("")}</select> <span class="fb"></span><div class="why" hidden>${esc((t.why_vi||[])[i]||"")}</div></li>`).join("")}</ol></div>`;
+      <ol class="q" start="${qn}">${t.answers.map((a,i)=>`<li>Đoạn <b>${LET[i]}</b> <select class="gap" data-ans="${a}"><option value="">chọn...</option>${t.options.map((o,j)=>`<option value="${j}">${ROMAN[j]}</option>`).join("")}</select> <span class="fb"></span><div class="why" hidden>${esc(Array.isArray(t.why_vi)?(t.why_vi[i]||""):(i===0?(t.why_vi||""):""))}${evHTML([(t.ev||[])[i]])}</div></li>`).join("")}</ol></div>`;
       qn+=t.answers.length;
     } else if(t.type==="summary"){
       let txt=esc(t.text).replace(/\[(\d+)\]/g,(m,k)=>`<b class="note">(${qn+ +k-1})</b><input class="gap" data-ans="${esc(t.answers[k-1])}" data-sum="1" aria-label="Chỗ trống ${qn+ +k-1}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="fb"></span>`);
       h+=`<div class="stack" style="gap:10px" data-task="${ti}"><h3 class="h3">Câu ${qn}-${qn+t.answers.length-1} · Summary completion</h3><p class="note">${esc(t.instr_vi)}</p>
-      <div class="box" style="line-height:2.2">${txt}</div><div class="why" hidden>${t.answers.map((a,i)=>`(${qn+i}) <b>${esc(a.split("|").join(" / "))}</b>: ${esc((t.why_vi||[])[i]||"")}`).join("<br>")}</div></div>`;
+      <div class="box" style="line-height:2.2">${txt}</div><div class="why" hidden>${t.answers.map((a,i)=>`(${qn+i}) <b>${esc(a.split("|").join(" / "))}</b>: ${esc(Array.isArray(t.why_vi)?(t.why_vi[i]||""):"")}${evHTML([(t.ev||[])[i]])}`).join("")}</div></div>`;
       qn+=t.answers.length;
     } else if(t.type==="mcq"){
       h+=`<div class="stack" style="gap:10px" data-task="${ti}"><h3 class="h3">Câu ${qn}-${qn+t.items.length-1} · Multiple choice</h3><p class="note">${esc(t.instr_vi)}</p>
-      <ol class="q" start="${qn}">${t.items.map((it,i)=>`<li>${esc(it.q)}${(()=>{const ord=shuf(it.options.length,n*97+ti*13+i*7);const pos=ord.indexOf(it.a);return `<div class="stack" style="gap:4px;margin-top:6px">${ord.map((j,k)=>`<label class="chk"><input type="radio" name="mcq${ti}_${i}" value="${j}"><span><b>${LET[k]}</b> ${esc(it.options[j])}</span></label>`).join("")}</div><span class="fb" data-mcq="${it.a}" data-pos="${pos}"></span>`})()}<div class="why" hidden>${esc(it.why_vi)}</div></li>`).join("")}</ol></div>`;
+      <ol class="q" start="${qn}">${t.items.map((it,i)=>`<li>${esc(it.q)}${(()=>{const ord=shuf(it.options.length,n*97+ti*13+i*7);const pos=ord.indexOf(it.a);return `<div class="stack" style="gap:4px;margin-top:6px">${ord.map((j,k)=>`<label class="chk"><input type="radio" name="mcq${ti}_${i}" value="${j}"><span><b>${LET[k]}</b> ${esc(it.options[j])}</span></label>`).join("")}</div><span class="fb" data-mcq="${it.a}" data-pos="${pos}"></span>`})()}<div class="why" hidden>${esc(it.why_vi)}${evHTML([it.ev])}</div></li>`).join("")}</ol></div>`;
       qn+=t.items.length;
     }
   });
@@ -787,6 +877,7 @@ function renderWeek(n){
     <span class="note">Tốc độ:</span><select class="gap" id="dRate" style="min-width:90px"><option value="0.8">Chậm</option><option value="0.95" selected>Bình thường</option><option value="1.1">Nhanh</option></select></div>
     <ol class="q">${u.dictation.map((d,i)=>`<li><div class="row"><button class="btn sm" data-dict="${i}">${SPK.replace('aria-hidden','style="width:16px;height:16px;vertical-align:-3px" aria-hidden')} Nghe</button><span class="note" data-cnt="${i}">0/3 lần</span></div>
       <textarea rows="2" data-dtext="${i}" aria-label="Câu ${i+1}" autocapitalize="off" spellcheck="false" placeholder="Gõ câu bạn nghe được..."></textarea><div class="diff" data-dout="${i}"></div></li>`).join("")}</ol>
+    <details class="morebox"><summary>Transcript cả bài (mở sau khi đã nghe và chép xong)</summary><ol class="q" style="margin-top:8px">${u.dictation.map(d=>`<li>${esc(d)}</li>`).join("")}</ol></details>
     <div class="row"><button class="btn pri" data-check="listen">Chấm chính tả</button><span class="timer" data-out="listen"></span></div></section>`;
 
   // 6 writing
@@ -829,10 +920,10 @@ const norm=s=>String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9$%
 function setOut(key,ok,total,week){saveAttempt({kind:"week",ref:`w${String(week).padStart(2,"0")}:${key}`,skill:{vocab:"V",gap:"V",para:"V",gram:"G",read:"R",listen:"L"}[key]||"V",score:ok,total});const el=$(`[data-out="${key}"]`);if(el){el.textContent=`${ok}/${total} đúng`;el.classList.toggle("low",ok/total<0.7)}
   const sc=store.get("score:"+week,{});sc[key]=[ok,total];store.set("score:"+week,sc)}
 function check(kind,u,week){
-  if(kind==="gap"){let ok=0;const ins=$$("#gapList input");ins.forEach(i=>{const good=i.dataset.ans.split("|").some(a=>norm(i.value)===norm(a));ok+=good;i.classList.toggle("ok",good);i.classList.toggle("bad",!good);i.nextElementSibling.nextElementSibling;const fb=i.closest("li").querySelector(".fb");fb.innerHTML=good?"":`<span class="fix">→ ${esc(i.dataset.ans)}</span>`});setOut("gap",ok,ins.length,week)}
-  if(kind==="para"){let ok=0;const ss=$$('select[data-ans]').filter(s=>s.closest("section").querySelector('[data-done="para"]'));ss.forEach(s=>{const good=s.value===s.dataset.ans;ok+=good;s.classList.toggle("ok",good);s.classList.toggle("bad",!good);s.closest("li").querySelector(".fb").innerHTML=good?"":`<span class="fix">→ ${esc(u.paraphrase[+s.dataset.ans].b)}</span>`});setOut("para",ok,ss.length,week)}
+  if(kind==="gap"){$$("#gapList .why").forEach(w=>w.hidden=false);let ok=0;const ins=$$("#gapList input");ins.forEach(i=>{const good=i.dataset.ans.split("|").some(a=>norm(i.value)===norm(a));ok+=good;i.classList.toggle("ok",good);i.classList.toggle("bad",!good);i.nextElementSibling.nextElementSibling;const fb=i.closest("li").querySelector(".fb");fb.innerHTML=good?"":`<span class="fix">→ ${esc(i.dataset.ans)}</span>`});setOut("gap",ok,ins.length,week)}
+  if(kind==="para"){$$("#s-para .why").forEach(w=>w.hidden=false);let ok=0;const ss=$$('#s-para select[data-ans]');ss.forEach(s=>{const good=s.value===s.dataset.ans;ok+=good;s.classList.toggle("ok",good);s.classList.toggle("bad",!good);s.closest("li").querySelector(".fb").innerHTML=good?"":`<span class="fix">→ ${esc(u.paraphrase[+s.dataset.ans].b)}</span>`});setOut("para",ok,ss.length,week)}
   if(kind==="read"){
-    const sec=$('[data-done="read"]').closest("section");let ok=0,total=0;
+    const sec=$("#s-read");let ok=0,total=0;
     $$("select.gap, input.gap",sec).forEach(el=>{total++;let good,ans=el.dataset.ans,show=ans;
       if(el.tagName==="SELECT"&&/^\d+$/.test(ans)){good=el.value===ans;show=ROMAN[+ans]}else if(el.tagName==="SELECT"){good=el.value===ans}else{good=ans.split("|").some(a=>norm(el.value)===norm(a));show=ans.split("|").join(" / ")}
       ok+=good;el.classList.toggle("ok",good);el.classList.toggle("bad",!good);
@@ -1039,7 +1130,7 @@ const LET2="ABCDEFGHIJKLMNOP";
 const BANDS={L:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
              R:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]};
 const toBand=(k,s)=>BANDS[k].find(([m])=>s>=m)[1];
-function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=6").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
+function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=8").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
 function stopAudio(){if(curAudio){curAudio.pause();curAudio=null}}
 function playClip(src,rate){stopAudio();const a=new Audio(src);a.playbackRate=rate||1;curAudio=a;a.play().catch(()=>toast("Không phát được audio. Thử bấm lại."))}
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -1159,8 +1250,9 @@ function markGroups(root,groups){
       const lab=g.type==="headings"?i=>g.options[i]:g.type==="match"?i=>(g.options[i].length===1?g.options[i]:`${LET2[i]} (${g.options[i]})`):i=>i;
       const good=g.type.endsWith("ng")?v===it.a:(v!==""&&+v===it.a);
       push(it.n,good,v===""?"":(g.type.endsWith("ng")?v:(g.type==="headings"?g.options[+v].split(" ")[0]:(g.options[+v].length===1?g.options[+v]:LET2[+v]))),lab(it.a),it.why)}
+    rows.forEach(r=>{const ns=String(r.n).split("-").map(Number);r.ev=[];for(let k=ns[0];k<=(ns[1]||ns[0]);k++)if(g.ev&&g.ev[k])r.ev.push(g.ev[k])});
     const fb=root.querySelectorAll(".group")[groups.indexOf(g)].querySelector(".gfb");
-    fb.hidden=false;fb.innerHTML=`<div class="eyebrow">Đáp án và giải thích</div><ol class="ans">${rows.map(r=>`<li class="${r.good?"ok":r.part?"part":"bad"}"><span class="an">${r.n}</span><div><b>${r.good?"✓":r.part?"½":"✗"}</b> ${r.good?"":`Bạn: <span class="yours">${esc(r.your||"(bỏ trống)")}</span> · `}Đáp án: <b>${esc(r.right)}</b>${r.why?`<div class="why">${esc(r.why)}</div>`:""}</div></li>`).join("")}</ol>`;
+    fb.hidden=false;fb.innerHTML=`<div class="eyebrow">Đáp án và giải thích</div><ol class="ans">${rows.map(r=>`<li class="${r.good?"ok":r.part?"part":"bad"}"><span class="an">${r.n}</span><div><b>${r.good?"✓":r.part?"½":"✗"}</b> ${r.good?"":`Bạn: <span class="yours">${esc(r.your||"(bỏ trống)")}</span> · `}Đáp án: <b>${esc(r.right)}</b>${r.why?`<div class="why">${esc(r.why)}</div>`:""}${evHTML(r.ev)}</div></li>`).join("")}</ol>`;
   }
   return {ok,total,perN};
 }
@@ -1209,11 +1301,12 @@ function renderTest(id,pn){
   for(const i of idx){const s=secs[i];groups.push(...s.groups);
     if(k==="L"){h+=`<section class="stack tsec" data-sk="L" data-sec="${i}" style="gap:14px"><div class="sec-h"><span class="tag">PART ${i+1}</span><h2 class="h2">Questions ${s.groups[0].nums[0]}-${s.groups[s.groups.length-1].nums[1]}</h2></div>${s.groups.map(gHTML).join("")}<div class="tscript" hidden></div></section>`}
     else{h+=`<section class="rsplit tsec" data-sec="${i}" ${full&&i>0?"hidden":""}><div class="rpass"><div class="eyebrow">Reading Passage ${i+1}</div><h2 class="h2" style="margin:4px 0 2px">${esc(s.title)}</h2>${s.sub?`<p class="note">${esc(s.sub)}</p>`:""}
-      <div class="passage" style="margin-top:10px">${s.paras.map(p=>`<p><span class="pl">${esc(p.label)}</span>${esc(p.text)}</p>`).join("")}</div></div><div class="rq stack" style="gap:16px">${s.groups.map(gHTML).join("")}</div></section>`}
+      <div class="passage" style="margin-top:10px" data-anno="${id}">${s.paras.map(p=>`<p data-pk="${i}:${esc(p.label)}"><span class="pl">${esc(p.label)}</span>${esc(p.text)}</p>`).join("")}</div></div><div class="rq stack" style="gap:16px">${s.groups.map(gHTML).join("")}</div></section>`}
   }
   h+=`<div class="tbar"><span id="tProg" class="note">0/${groups.reduce((a,g)=>a+g.nums[1]-g.nums[0]+1,0)} câu đã làm</span><span id="tScore" class="tscore"></span><span id="tCmp" class="note"></span><button class="btn" id="tReset">Làm lại</button><button class="btn pri" id="tSubmit">Nộp bài</button></div></div>`;
   app.innerHTML=h;
   const root=app;
+  $$("[data-anno]",root).forEach(applyAnno);
   $$(".group",root).forEach((el,i)=>{const g=groups[i];if(!g)return;const tip=tipsHTML(typeKey(g,t.kind));if(tip){const ins=el.querySelector(".ginstr");(ins||el.firstChild).insertAdjacentHTML("afterend",tip)}});
   // restore draft
   const draft=store.get(skey,{});
@@ -1637,7 +1730,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=5").then(r=>r.json()),fetch("dict.json?v=4").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=5").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au])=>{
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=5").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au])=>{
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
