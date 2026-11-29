@@ -405,11 +405,6 @@ a.btn{text-decoration:none}.tcard{padding:16px 18px;gap:10px}.tlist{font-size:14
 .ugoalbox{padding:16px 20px;border-radius:16px;background:var(--ok-soft);border:1.5px solid var(--ok);font-size:16px}
 .backnow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px;white-space:nowrap}
 
-/* reading split view: each side scrolls on its own (like the computer test) */
-.rsplit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;height:calc(100dvh - 150px);min-height:460px;align-items:stretch}
-.rsplit .rpass,.rsplit .rq{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--paper);max-height:none;position:static}
-.rsplit .rq{background:var(--bg)}
-@media (max-width:900px){.rsplit{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46%) minmax(0,54%);height:calc(100dvh - 130px)}}
 .passage p{line-height:1.85;font-size:17px}
 /* highlights and notes */
 mark.uh{border-radius:3px;cursor:pointer;color:inherit}
