@@ -1,0 +1,308 @@
+{
+  "types": {
+    "L_form": {
+      "name_vi": "Điền form",
+      "tips": [
+        "Trước khi nghe, đoán loại từ mỗi ô: tên, số, ngày, địa chỉ hay danh từ.",
+        "Tên và số thường được đánh vần hoặc đọc chậm; ghi từng chữ cái ngay khi nghe.",
+        "Cảnh giác khi người nói sửa lại: ghi đáp án cuối cùng, gạch thông tin bị thay đổi.",
+        "Số điện thoại: \"double 3\" là 33, \"oh\" là 0; viết số bằng chữ số."
+      ],
+      "trap": "Ghi thông tin đầu tiên nghe được, bỏ lỡ câu sửa như \"actually, it's 15, not 50\".",
+      "time": "Dùng thời gian đọc trước Part 1 để gạch chân từ khóa và đoán loại từ từng ô."
+    },
+    "L_notes": {
+      "name_vi": "Hoàn thành ghi chú",
+      "tips": [
+        "Đọc tiêu đề và đề mục nhỏ để biết bài nói chuyển ý ở đâu.",
+        "Gạch chân từ ngay trước và sau mỗi ô, nghe tín hiệu đó để bắt đáp án.",
+        "Kiểm tra ngữ pháp: sau \"a\" cần danh từ số ít, sau \"many\" cần số nhiều.",
+        "Lỡ một ô thì bỏ ngay, chuyển sang ô kế tiếp, đừng dừng lại tiếc nuối."
+      ],
+      "trap": "Viết đúng từ nhưng sai số ít số nhiều, hoặc vượt giới hạn số từ.",
+      "time": "Đọc lướt toàn bộ ghi chú trong thời gian đọc trước; mỗi ô chỉ nghe một lần."
+    },
+    "L_table": {
+      "name_vi": "Hoàn thành bảng",
+      "tips": [
+        "Xác định bảng đọc theo hàng hay theo cột trước khi băng bắt đầu.",
+        "Nhìn ô đã điền sẵn cùng cột để đoán dạng đáp án: giá tiền, ngày, tính từ.",
+        "Đặt bút chì dưới hàng đang nghe để không lạc dòng.",
+        "Từ đầu cột (column heading) là từ khóa người nói sẽ nhắc trước đáp án."
+      ],
+      "trap": "Đọc sai hướng bảng nên điền đáp án vào nhầm ô.",
+      "time": "Dành vài giây đầu thời gian đọc trước để xác định hướng đọc bảng."
+    },
+    "L_flow": {
+      "name_vi": "Hoàn thành sơ đồ quy trình",
+      "tips": [
+        "Đọc các bước theo mũi tên để nắm trình tự quy trình trước khi nghe.",
+        "Nghe từ chỉ thứ tự: \"first\", \"after that\", \"once this is done\", \"finally\".",
+        "Đáp án thường là động từ hoặc danh từ chỉ hành động; kiểm tra ngữ pháp.",
+        "Nếu có hộp lựa chọn, gạch chéo phương án đã dùng để thu hẹp lựa chọn."
+      ],
+      "trap": "Mất dấu bước đang nói và điền đáp án của bước sau vào bước trước.",
+      "time": "Đọc toàn bộ sơ đồ một lượt trong thời gian đọc trước phần đó."
+    },
+    "L_sentence": {
+      "name_vi": "Hoàn thành câu",
+      "tips": [
+        "Đọc cả câu và đoán loại từ còn thiếu trước khi nghe.",
+        "Người nói dùng từ đồng nghĩa với câu đề; nghe ý, không chờ đúng từ khóa.",
+        "Viết xong, đọc lại cả câu: phải đúng ngữ pháp và đúng nghĩa.",
+        "Chép đúng từ nghe được, không tự đổi dạng từ."
+      ],
+      "trap": "Viết thêm mạo từ hoặc từ thừa làm vượt giới hạn \"ONE WORD ONLY\".",
+      "time": "Mỗi câu một lượt nghe; điền nhanh rồi nhìn ngay câu kế tiếp."
+    },
+    "L_summary": {
+      "name_vi": "Hoàn thành tóm tắt",
+      "tips": [
+        "Đọc tóm tắt như một đoạn văn để hiểu ý chính trước khi nghe.",
+        "Gạch chân danh từ quan trọng gần mỗi ô làm mốc nghe.",
+        "Nếu có hộp từ, đoán trước 2 phương án hợp ngữ pháp cho mỗi ô.",
+        "Bản tóm tắt diễn đạt lại; đáp án thường không nằm ở câu y hệt."
+      ],
+      "trap": "Chọn từ trong hộp vì nghe thấy nó, dù ý câu nói khác.",
+      "time": "Đọc tóm tắt kỹ trong thời gian đọc trước, đặc biệt ở Part 4."
+    },
+    "L_short": {
+      "name_vi": "Trả lời câu hỏi ngắn",
+      "tips": [
+        "Gạch chân từ để hỏi: \"What\", \"Where\", \"How many\" để biết cần nghe gì.",
+        "Câu hỏi hỏi lý do thì đáp án không phải tên hay số.",
+        "Viết đáp án ngắn nhất đủ ý, đúng giới hạn số từ.",
+        "Câu hỏi có thể yêu cầu nhiều mục; ghi đủ số mục được hỏi."
+      ],
+      "trap": "Trả lời bằng nguyên cụm dài, vượt giới hạn số từ và mất điểm.",
+      "time": "Đọc kỹ từ để hỏi trong thời gian đọc trước; trả lời ngay khi nghe."
+    },
+    "L_mcq": {
+      "name_vi": "Trắc nghiệm một đáp án",
+      "tips": [
+        "Gạch chân điểm khác nhau giữa A, B, C trước khi nghe.",
+        "Cả 3 phương án thường được nhắc; nghe phương án được xác nhận cuối cùng.",
+        "Chú ý từ phủ định và đổi ý: \"but\", \"however\", \"actually\".",
+        "Gạch chéo phương án bị loại ngay khi nghe để không quay lại nghĩ."
+      ],
+      "trap": "Chọn phương án có từ trùng với băng, trong khi người nói đã bác bỏ nó.",
+      "time": "Đọc câu hỏi và phương án kỹ nhất trong thời gian đọc trước; câu dài thì đọc trước."
+    },
+    "L_multi": {
+      "name_vi": "Trắc nghiệm nhiều đáp án",
+      "tips": [
+        "Đọc đề: chọn TWO hay THREE; khoanh số lượng cần chọn.",
+        "Đánh dấu đúng sai bên cạnh từng phương án trong lúc nghe.",
+        "Các đáp án trong cùng một câu có thể ghi theo thứ tự bất kỳ.",
+        "Nghe hết đoạn trước khi chốt; phương án bị nhắc rồi bác bỏ rất phổ biến."
+      ],
+      "trap": "Chốt đáp án quá sớm khi nghe từ trùng, bỏ lỡ phần sau phủ định nó.",
+      "time": "Đọc hết danh sách phương án trước khi nghe; phiếu trả lời mỗi ô một chữ cái."
+    },
+    "L_match": {
+      "name_vi": "Nối thông tin",
+      "tips": [
+        "Học thuộc ngắn danh sách lựa chọn trước, vì câu hỏi đi theo thứ tự băng.",
+        "Nghe tên câu hỏi trước, rồi nghe ý mô tả đi kèm.",
+        "Một lựa chọn có thể dùng nhiều lần hoặc không dùng; đọc đề để biết.",
+        "Ghi tạm chữ cái bên cạnh câu hỏi, chỉnh lại nếu người nói đổi ý."
+      ],
+      "trap": "Mải tìm trong danh sách dài nên lỡ câu tiếp theo.",
+      "time": "Dành phần lớn thời gian đọc trước cho danh sách lựa chọn, không phải câu hỏi."
+    },
+    "L_map": {
+      "name_vi": "Ghi nhãn bản đồ",
+      "tips": [
+        "Tìm điểm bắt đầu (\"You are here\", lối vào) và hướng la bàn trước khi nghe.",
+        "Ôn trước cụm chỉ đường: \"opposite\", \"next to\", \"turn left\", \"at the end of\".",
+        "Dùng bút chì vẽ đường đi theo lời người nói trên bản đồ.",
+        "Câu hỏi đi theo thứ tự lời mô tả; câu kế tiếp thường gần vị trí vừa nói."
+      ],
+      "trap": "Nhầm trái phải vì không xoay theo hướng người nói đang đi.",
+      "time": "Dùng thời gian đọc trước để định vị điểm bắt đầu và các địa danh có tên."
+    },
+    "L_diagram": {
+      "name_vi": "Ghi nhãn sơ đồ kỹ thuật",
+      "tips": [
+        "Xem kỹ hình: phần nào trên, dưới, trong, ngoài; gắn từ vị trí vào nhãn.",
+        "Nghe từ mô tả hình dạng và vị trí: \"curved\", \"at the base\", \"attached to\".",
+        "Đáp án thường là danh từ chỉ bộ phận; kiểm tra số ít số nhiều.",
+        "Theo dõi thứ tự đánh số trên hình, vì câu hỏi đi theo thứ tự băng."
+      ],
+      "trap": "Không theo kịp vị trí người nói đang mô tả và điền lệch nhãn.",
+      "time": "Quan sát hình và các nhãn có sẵn trong thời gian đọc trước."
+    },
+    "R_tfng": {
+      "name_vi": "True / False / Not Given",
+      "tips": [
+        "Gạch chân từ khóa khó đổi như tên riêng, số, năm để định vị đoạn văn.",
+        "FALSE khi bài nói ngược lại; NOT GIVEN khi bài không đề cập.",
+        "Soi kỹ từ hạn định: \"all\", \"only\", \"always\", \"some\", \"more than\".",
+        "Câu hỏi theo thứ tự bài; đáp án câu sau nằm sau đáp án câu trước."
+      ],
+      "trap": "Dùng kiến thức bên ngoài hoặc suy luận, chọn FALSE khi đáp án là NOT GIVEN.",
+      "time": "Khoảng 1 phút mỗi câu; quá 2 phút thì đoán và đi tiếp."
+    },
+    "R_ynng": {
+      "name_vi": "Yes / No / Not Given",
+      "tips": [
+        "Câu hỏi về quan điểm tác giả, không phải sự thật; tìm từ thể hiện ý kiến.",
+        "Gạch chân động từ đánh giá: \"claims\", \"suggests\", \"doubts\", \"argues\".",
+        "NO khi tác giả nghĩ ngược lại; NOT GIVEN khi tác giả không bày tỏ ý kiến.",
+        "Ghi đúng YES/NO, không ghi TRUE/FALSE cho dạng này."
+      ],
+      "trap": "Nhầm quan điểm người khác được trích trong bài với quan điểm tác giả.",
+      "time": "Khoảng 1 phút mỗi câu; thứ tự câu hỏi theo thứ tự bài."
+    },
+    "R_headings": {
+      "name_vi": "Chọn tiêu đề đoạn",
+      "tips": [
+        "Đọc câu đầu và câu cuối mỗi đoạn để tìm ý chính, không đọc chi tiết.",
+        "Làm đoạn ngắn hoặc dễ trước, gạch chéo tiêu đề đã dùng.",
+        "Tiêu đề phải bao trùm cả đoạn, không chỉ một chi tiết trong đoạn.",
+        "Số tiêu đề nhiều hơn số đoạn; luôn có tiêu đề gây nhiễu."
+      ],
+      "trap": "Chọn tiêu đề vì có từ trùng với một chi tiết, không phải ý chính đoạn.",
+      "time": "Làm dạng này trước các câu khác của cùng bài, vì nó giúp hiểu cấu trúc bài."
+    },
+    "R_match_info": {
+      "name_vi": "Nối thông tin với đoạn",
+      "tips": [
+        "Câu hỏi không theo thứ tự bài; làm sau các dạng theo thứ tự.",
+        "Gạch chân loại thông tin cần tìm: \"an example\", \"a reason\", \"a comparison\".",
+        "Đọc đề: một đoạn có thể dùng nhiều lần nếu có \"NB\".",
+        "Ghi chú ý chính cạnh mỗi đoạn khi làm dạng khác để tìm nhanh."
+      ],
+      "trap": "Tìm từ khóa y hệt thay vì tìm thông tin được diễn đạt lại.",
+      "time": "Làm cuối cùng trong bài đó; đoán nếu hết thời gian, không bỏ trống."
+    },
+    "R_match_features": {
+      "name_vi": "Nối đặc điểm",
+      "tips": [
+        "Khoanh tròn tất cả tên riêng trong bài trước khi đọc câu hỏi.",
+        "Đọc quanh từng tên, nối với câu mô tả được diễn đạt lại.",
+        "Một lựa chọn có thể dùng nhiều lần hoặc không dùng.",
+        "Câu hỏi không theo thứ tự bài; đi theo danh sách tên để quét."
+      ],
+      "trap": "Bỏ sót lần thứ hai một người được nhắc, ở đoạn khác trong bài.",
+      "time": "Khoanh tên mất khoảng 1 phút, giúp các câu sau nhanh hơn nhiều."
+    },
+    "R_sentence_endings": {
+      "name_vi": "Nối vế câu",
+      "tips": [
+        "Loại trước vế không hợp ngữ pháp với phần đầu câu.",
+        "Gạch chân từ khóa phần đầu câu, định vị trong bài, đọc kỹ quanh đó.",
+        "Câu hỏi đi theo thứ tự bài.",
+        "Số vế kết nhiều hơn số câu; mỗi vế chỉ dùng một lần."
+      ],
+      "trap": "Chọn vế đúng ngữ pháp và đúng sự thật chung, nhưng bài không nói vậy.",
+      "time": "Khoảng 1 phút mỗi câu."
+    },
+    "R_sentence": {
+      "name_vi": "Hoàn thành câu",
+      "tips": [
+        "Khoanh giới hạn số từ trên đề, ví dụ \"NO MORE THAN TWO WORDS\".",
+        "Đoán loại từ cần điền, rồi quét bài tìm đoạn diễn đạt lại.",
+        "Chép nguyên từ trong bài, đúng chính tả, không đổi dạng từ.",
+        "Câu hỏi theo thứ tự bài."
+      ],
+      "trap": "Tự viết từ đồng nghĩa thay vì chép đúng từ trong bài.",
+      "time": "Khoảng 1 phút mỗi câu."
+    },
+    "R_summary": {
+      "name_vi": "Hoàn thành tóm tắt (lấy từ bài)",
+      "tips": [
+        "Đọc tiêu đề tóm tắt để biết nó lấy từ đoạn nào của bài.",
+        "Đáp án thường theo thứ tự trong phần bài đó.",
+        "Kiểm tra ngữ pháp từng ô: mạo từ, số ít số nhiều, loại từ.",
+        "Chép chính xác từ trong bài, đúng giới hạn số từ."
+      ],
+      "trap": "Tìm cả bài thay vì khoanh vùng đoạn tóm tắt đang nói tới.",
+      "time": "Định vị đoạn trước, khoảng 1 phút; sau đó khoảng 1 phút mỗi ô."
+    },
+    "R_summary_box": {
+      "name_vi": "Hoàn thành tóm tắt (chọn từ hộp)",
+      "tips": [
+        "Phân loại từ trong hộp: danh từ, động từ, tính từ trước khi điền.",
+        "Với mỗi ô, chỉ xét những từ hợp ngữ pháp.",
+        "Ghi chữ cái (A, B, C) vào phiếu nếu đề yêu cầu, không ghi từ.",
+        "Từ trong hộp thường là từ đồng nghĩa, không giống y hệt bài."
+      ],
+      "trap": "Chọn từ có trong bài nhưng sai nghĩa so với câu tóm tắt.",
+      "time": "Khoảng 1 phút mỗi ô; gạch chéo từ đã dùng để tiết kiệm thời gian."
+    },
+    "R_notes_table_flow": {
+      "name_vi": "Hoàn thành ghi chú / bảng / quy trình",
+      "tips": [
+        "Dùng đề mục và tiêu đề cột để định vị phần bài liên quan.",
+        "Đáp án thường nằm gần nhau trong một phần của bài.",
+        "Quy trình: tìm từ chỉ trình tự trong bài như \"then\", \"next\", \"subsequently\".",
+        "Chép đúng từ, đúng chính tả, trong giới hạn số từ."
+      ],
+      "trap": "Điền từ đúng ý nhưng lấy từ ngoài bài hoặc sai dạng từ.",
+      "time": "Khoảng 1 phút mỗi ô."
+    },
+    "R_diagram": {
+      "name_vi": "Ghi nhãn sơ đồ",
+      "tips": [
+        "Xem hình trước, tìm đoạn mô tả cấu tạo hoặc cách hoạt động.",
+        "Gạch chân từ chỉ vị trí trong bài: \"above\", \"beneath\", \"connected to\".",
+        "Dùng nhãn có sẵn trên hình làm mốc tìm trong bài.",
+        "Đáp án thường là danh từ; chép đúng từ trong bài."
+      ],
+      "trap": "Đọc lướt quá nhanh, gán tên bộ phận này cho bộ phận bên cạnh.",
+      "time": "Khoảng 1 phút mỗi nhãn; đoạn mô tả thường ngắn và tập trung."
+    },
+    "R_short": {
+      "name_vi": "Trả lời câu hỏi ngắn",
+      "tips": [
+        "Gạch chân từ để hỏi và từ khóa, xác định loại thông tin cần tìm.",
+        "Câu hỏi đi theo thứ tự bài.",
+        "Đáp án là từ chép từ bài, không viết câu hoàn chỉnh.",
+        "Đếm số từ trước khi ghi vào phiếu."
+      ],
+      "trap": "Ghi cả cụm dài để chắc ăn và vượt giới hạn số từ.",
+      "time": "Khoảng 1 phút mỗi câu."
+    },
+    "R_mcq": {
+      "name_vi": "Trắc nghiệm một đáp án",
+      "tips": [
+        "Đọc thân câu hỏi trước, định vị trong bài, rồi mới đọc phương án.",
+        "Mỗi phương án sai thường có một chi tiết sai; tìm chi tiết đó để loại.",
+        "Phương án lặp từ y hệt bài thường là bẫy; đáp án đúng hay diễn đạt lại.",
+        "Câu hỏi về cả bài thường để cuối; làm sau cùng."
+      ],
+      "trap": "Chọn phương án đúng với bài nhưng không trả lời đúng câu được hỏi.",
+      "time": "Khoảng 1.5 phút mỗi câu."
+    },
+    "R_multi": {
+      "name_vi": "Trắc nghiệm nhiều đáp án",
+      "tips": [
+        "Khoanh số đáp án cần chọn: TWO hay THREE.",
+        "Đánh dấu đúng, sai, không đề cập cạnh từng phương án khi đọc bài.",
+        "Ghi mỗi chữ cái vào một ô riêng trên phiếu, thứ tự bất kỳ.",
+        "Thông tin có thể rải ở nhiều đoạn; quét cả phần bài liên quan."
+      ],
+      "trap": "Chọn phương án đúng với hiểu biết chung nhưng bài không nói tới.",
+      "time": "Khoảng 2 đến 3 phút cho cả cụm câu."
+    }
+  },
+  "skills": {
+    "L": [
+      "Đáp án Listening theo đúng thứ tự băng; lỡ câu nào thì bỏ, nghe câu tiếp ngay.",
+      "Thi giấy có 10 phút chép đáp án cuối giờ; thi máy chỉ có 2 phút xem lại.",
+      "Chính tả sai là mất điểm; Anh Anh và Anh Mỹ đều được chấp nhận.",
+      "Kiểm tra số ít số nhiều: thiếu \"s\" ở danh từ số nhiều là đáp án sai.",
+      "Từ có gạch nối như \"well-known\" tính là một từ; số viết bằng chữ số.",
+      "Không để trống: mỗi câu một điểm, đoán sai không bị trừ điểm."
+    ],
+    "R": [
+      "Reading không có thêm thời gian chép đáp án; ghi thẳng vào phiếu trong 60 phút.",
+      "Chia khoảng 20 phút mỗi bài; bài 3 thường khó nhất, đừng để thiếu giờ.",
+      "Đọc đề trước khi đọc bài để biết cần tìm gì, quét có mục đích.",
+      "Khoanh giới hạn số từ; \"NO MORE THAN TWO WORDS\" mà viết ba từ là sai.",
+      "Chép đúng chính tả từ trong bài; sai chính tả là mất điểm.",
+      "Câu quá 2 phút thì đoán, đánh dấu, quay lại nếu còn giờ; không bỏ trống."
+    ]
+  }
+}
