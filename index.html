@@ -430,6 +430,22 @@ input.gap,select.gap,textarea,.lin{font-size:16px!important;min-height:40px}
 .qi.qrow select.gap{min-height:44px}
 @media (hover:none){.nav a{padding:10px 16px}}
 
+/* map v2 */
+.mapwrap{max-width:780px;background:#f6f4ec}
+.m-plain{fill:#f3f1e8}.m-grass{fill:#d4e9c3}.m-water{fill:#bcdcf0}.m-sand{fill:#f1e3bd}.m-plaza{fill:#ece7dc}.m-field{fill:#cfe8b0}.m-parking{fill:#dfe3e8}
+.m-building{fill:#ecebe6;stroke:#6f6f6a;stroke-width:.35}
+polyline.m-road{fill:none;stroke:#d5d5d2;stroke-linecap:round;stroke-linejoin:round}
+polyline.m-roadedge{fill:none;stroke:#a9a9a4;stroke-linecap:round;stroke-linejoin:round}
+.m-rt{fill:#444;font-family:var(--f-body);font-weight:700}
+.m-path{fill:none;stroke:#8a6d3b;stroke-width:.7;stroke-dasharray:1.6 1}
+.m-fence{fill:none;stroke:#7a5c3a;stroke-width:.45;stroke-dasharray:.3 .8;stroke-linecap:round}
+.m-bridge{fill:#c9a97a;stroke:#7a5c3a;stroke-width:.35}
+.m-tree{fill:#7fb069;stroke:#4f7f3a;stroke-width:.3}
+.m-spot{fill:#fff5cc;stroke:#b08a1e;stroke-width:.5}
+.m-let{fill:#1d3a8a;stroke:#fff;stroke-width:.5}
+.m-t{fill:#1f1f1f;font-family:var(--f-body);font-weight:600}
+.m-it{fill:#2f5a22;font-style:italic}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -907,7 +923,7 @@ function renderWeek(n){
   $$("[data-done]").forEach(c=>c.addEventListener("change",()=>{markDone(n,c.dataset.done,c.checked);const r=$(".rail");if(r)r.outerHTML=rail(n)}));
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
-  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=5",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
+  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=6",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
   $$("[data-check]").forEach(b=>b.addEventListener("click",()=>check(b.dataset.check,u,n)));
 }
 
@@ -1125,7 +1141,7 @@ const LET2="ABCDEFGHIJKLMNOP";
 const BANDS={L:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
              R:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]};
 const toBand=(k,s)=>BANDS[k].find(([m])=>s>=m)[1];
-function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=8").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
+function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=9").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
 function stopAudio(){if(curAudio){curAudio.pause();curAudio=null}}
 function playClip(src,rate){stopAudio();const a=new Audio(src);a.playbackRate=rate||1;curAudio=a;a.play().catch(()=>toast("Không phát được audio. Thử bấm lại."))}
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -1157,31 +1173,53 @@ function renderTests(){
 }
 const countQ=s=>s.groups.reduce((a,g)=>a+g.nums[1]-g.nums[0]+1,0);
 
-/* map / plan / diagram drawn from a small JSON spec (grid 100 x 70, north up) */
+/* map / plan / diagram drawn from a JSON spec (grid 100 x 70, north up). v2: halos, landmarks, icons, compass margin */
 function wrapTxt(t,maxc){const w=String(t).split(/\s+/);const out=[];let cur="";for(const x of w){if((cur+" "+x).trim().length>maxc&&cur){out.push(cur);cur=x}else cur=(cur+" "+x).trim()}if(cur)out.push(cur);return out}
+const MAPCH=1.42; // text width per character at size 2.5
 function mapSVG(m){
-  const W=m.w||100,H=m.h||70;let s=`<svg viewBox="-1 -1 ${W+2} ${H+2}" class="mapsvg" role="img" aria-label="Map">`;
-  s+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>`;
-  s+=`<rect x="0" y="0" width="${W}" height="${H}" class="m-plain"/>`;
-  const txt=(x,y,t,cls="m-t",size=2.6)=>{const L=wrapTxt(t,Math.max(6,Math.round(size<3?14:10)));return L.map((l,i)=>`<text x="${x}" y="${y+(i-(L.length-1)/2)*size*1.15}" class="${cls}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${esc(l)}</text>`).join("")};
+  const W=m.w||100,H=m.h||70,M=10; // right margin holds compass and nothing else
+  let s=`<svg viewBox="-1 -1 ${W+M+2} ${H+2}" class="mapsvg" role="img" aria-label="Map"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <pattern id="pw" width="6" height="3" patternUnits="userSpaceOnUse"><path d="M0 1.5 q1.5 -1.2 3 0 t3 0" fill="none" stroke="#7fb3d5" stroke-width=".35"/></pattern>
+    <pattern id="pg" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".25" fill="#9cc48a"/><circle cx="3.5" cy="3.5" r=".25" fill="#9cc48a"/></pattern>
+    <filter id="sh" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx=".4" dy=".5" stdDeviation=".35" flood-opacity=".25"/></filter></defs>`;
+  s+=`<rect x="0" y="0" width="${W}" height="${H}" class="m-plain" rx="1.5"/>`;
+  const halo=`paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round"`;
+  const txt=(x,y,t,cls="m-t",size=2.5,maxw)=>{const maxc=maxw?Math.max(4,Math.floor(maxw/(MAPCH*size/2.5))):14;const L=wrapTxt(t,maxc);
+    return L.map((l,i)=>`<text x="${x}" y="${y+(i-(L.length-1)/2)*size*1.15}" class="${cls}" font-size="${size}" text-anchor="middle" dominant-baseline="middle" ${halo}>${esc(l)}</text>`).join("")};
+  const fit=(t,w,h)=>{const n=String(t||"").length;if(!n)return 2.5;const lines=Math.ceil(n*MAPCH/(w-1.5));return Math.max(1.8,Math.min(2.7,2.5*Math.min(1,(h-1)/(lines*2.9))))};
   const pts=p=>p.map(q=>q.join(",")).join(" ");
-  const order={area:0,road:1,path:2,arrow:3,box:4,spot:4,text:5,you:6,label:7};
+  const order={area:0,water:0,road:1,path:2,fence:2,bridge:3,arrow:3,tree:4,trees:4,box:5,spot:5,icon:6,text:7,you:8,label:9};
+  const icon=(k,x,y)=>{const map={P:["#1d5fbf","P"],WC:["#2e7d32","WC"],cafe:["#8d5524","☕"],info:["#1d3a8a","i"],bus:["#c2185b","🚌"],bench:["#6d4c41","▭"],first:["#c62828","+"]};const [c,t]=map[k]||["#555",k];
+    return `<g><rect x="${x-2.2}" y="${y-2.2}" width="4.4" height="4.4" rx="1" fill="${c}"/><text x="${x}" y="${y+.2}" font-size="${t.length>1?2:2.8}" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-weight="800">${t}</text></g>`};
   for(const it of [...(m.items||[])].sort((a,b)=>(order[a.k]??5)-(order[b.k]??5))){
-    if(it.k==="area")s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${it.style||"grass"}" rx="1"/>`+(it.t?txt(it.x+it.w/2,it.y+it.h/2,it.t,"m-t m-it"):"");
-    if(it.k==="road"){s+=`<polyline points="${pts(it.pts)}" class="m-road" stroke-width="${it.width||5}"/>`;if(it.t){const a=it.pts[0],b=it.pts[it.pts.length-1];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;const rot=Math.abs(ang)>90?ang+180:ang;s+=`<text x="${mx}" y="${my}" class="m-rt" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot} ${mx} ${my})">${esc(it.t)}</text>`}}
-    if(it.k==="path")s+=`<polyline points="${pts(it.pts)}" class="m-path"/>`+(it.t?txt(it.pts[0][0],it.pts[0][1]-2,it.t,"m-t m-it",2.2):"");
+    if(it.k==="area"||it.k==="water"){const st=it.k==="water"?"water":(it.style||"grass");s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${st}" rx="${it.r??1.5}"/>`;
+      if(st==="water")s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="url(#pw)" rx="${it.r??1.5}"/>`;
+      if(st==="grass")s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="url(#pg)" rx="${it.r??1.5}"/>`;
+      if(it.t)s+=txt(it.tx??(it.x+it.w/2),it.ty??(it.y+it.h/2),it.t,"m-t m-it",2.4,it.w)}
+    if(it.k==="road"){const w=it.width||5;s+=`<polyline points="${pts(it.pts)}" class="m-roadedge" stroke-width="${w+.8}"/><polyline points="${pts(it.pts)}" class="m-road" stroke-width="${w}"/>`;
+      if(it.t){const tp=it.tpos??.5;const a=it.pts[0],b=it.pts[it.pts.length-1];const mx=a[0]+(b[0]-a[0])*tp,my=a[1]+(b[1]-a[1])*tp;const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;const rot=Math.abs(ang)>90?ang+180:ang;
+        s+=`<text x="${mx}" y="${my}" class="m-rt" font-size="2.3" text-anchor="middle" dominant-baseline="middle" transform="rotate(${rot} ${mx} ${my})">${esc(it.t)}</text>`}}
+    if(it.k==="path"){s+=`<polyline points="${pts(it.pts)}" class="m-path"/>`;if(it.t){const tp=it.tpos??.5;const a=it.pts[0],b=it.pts[it.pts.length-1];s+=txt(a[0]+(b[0]-a[0])*tp+(it.dx||0),a[1]+(b[1]-a[1])*tp+(it.dy??-2.2),it.t,"m-t m-it",2.2)}}
+    if(it.k==="fence")s+=`<polyline points="${pts(it.pts)}" class="m-fence"/>`;
+    if(it.k==="bridge")s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-bridge" rx=".4"/>`+(it.t?txt(it.x+it.w/2,it.y-2,it.t,"m-t",2.2):"");
     if(it.k==="arrow")s+=`<polyline points="${pts(it.pts)}" class="m-arrow" marker-end="url(#ah)"/>`;
-    if(it.k==="box")s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${it.style||"building"}" rx="1"/>`+txt(it.x+it.w/2,it.y+it.h/2,it.t||"");
-    if(it.k==="spot"){s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${it.style||"building"} m-spot" rx="1"/>`;const cx=it.x+it.w/2,cy=it.y+it.h/2;s+=`<circle cx="${cx}" cy="${cy}" r="3" class="m-let"/><text x="${cx}" y="${cy+.2}" class="m-lt" font-size="3.4" text-anchor="middle" dominant-baseline="middle">${esc(it.letter)}</text>`}
-    if(it.k==="text")s+=txt(it.x,it.y,it.t,"m-t m-it");
-    if(it.k==="you")s+=`<path d="M${it.x} ${it.y-2.2} L${it.x+1.9} ${it.y+1.3} L${it.x-1.9} ${it.y+1.3} z" class="m-you"/>`+txt(it.x,it.y+(it.y>H-6?-4.5:4),it.t||"","m-t m-yt",2.4);
+    if(it.k==="tree")s+=`<circle cx="${it.x}" cy="${it.y}" r="${it.r||1.6}" class="m-tree"/>`;
+    if(it.k==="trees"){const n=it.n||6;for(let i=0;i<n;i++){const gx=it.x+((i*37)%100)/100*it.w,gy=it.y+((i*61)%100)/100*it.h;s+=`<circle cx="${gx}" cy="${gy}" r="1.5" class="m-tree"/>`}}
+    if(it.k==="box"){s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${it.style||"building"}" rx="1" ${(it.style||"building")==="building"?'filter="url(#sh)"':""}/>`;const fs=fit(it.t,it.w,it.h);s+=txt(it.x+it.w/2,it.y+it.h/2,it.t||"","m-t",fs,it.w-1)}
+    if(it.k==="spot"){const st=it.style||"building";s+=`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" class="m-${st} m-spot" rx="1" ${st==="building"?'filter="url(#sh)"':""}/>`;const cx=it.x+it.w/2,cy=it.y+it.h/2;s+=`<circle cx="${cx}" cy="${cy}" r="2.6" class="m-let"/><text x="${cx}" y="${cy+.2}" class="m-lt" font-size="3.1" text-anchor="middle" dominant-baseline="middle">${esc(it.letter)}</text>`}
+    if(it.k==="icon")s+=icon(it.icon,it.x,it.y);
+    if(it.k==="text")s+=txt(it.x,it.y,it.t,"m-t m-it",it.size||2.4);
+    if(it.k==="you"){s+=`<path d="M${it.x} ${it.y-2.4} L${it.x+2} ${it.y+1.4} L${it.x-2} ${it.y+1.4} z" class="m-you"/>`;s+=txt(it.tx??it.x,it.ty??(it.y>H-6?it.y-4.6:it.y+4.2),it.t||"","m-t m-yt",2.4)}
     if(it.k==="label"){
-      const parts=String(it.t||"").split(/(\[\d+\])/);let x=it.x;const tot=parts.reduce((a,p)=>a+(/^\[\d+\]$/.test(p)?7:p.length*1.42),0);x=Math.max(0.5,Math.min(W-tot-0.5,x-tot/2));
+      const parts=String(it.t||"").split(/(\[\d+\])/);let x=it.x;const tot=parts.reduce((a,p)=>a+(/^\[\d+\]$/.test(p)?7:p.length*MAPCH),0);x=Math.max(0.5,Math.min(W-tot-0.5,x-tot/2));
       if(it.to){const [tx,ty]=it.to;const x0=x,x1=x+tot,y0=it.y-2.6,y1=it.y+2.6;const inside=tx>=x0&&tx<=x1&&ty>=y0&&ty<=y1;
         if(!inside){const sx=Math.max(x0,Math.min(x1,tx)),sy=ty<y0?y0:ty>y1?y1:it.y;const ex=ty<y0||ty>y1?sx:(tx<x0?x0:x1);s+=`<line x1="${ty<y0||ty>y1?sx:ex}" y1="${sy}" x2="${tx}" y2="${ty}" class="m-lead"/><circle cx="${tx}" cy="${ty}" r=".6" class="m-dot"/>`}}
-      for(const p of parts){if(!p)continue;const g=p.match(/^\[(\d+)\]$/);if(g){s+=`<rect x="${x}" y="${it.y-2.2}" width="6.4" height="4.4" rx="1" class="m-gap"/><text x="${x+3.2}" y="${it.y+.2}" font-size="2.6" class="m-gt" text-anchor="middle" dominant-baseline="middle">${g[1]}</text>`;x+=7}else{s+=`<text x="${x}" y="${it.y+.2}" font-size="2.5" class="m-t" dominant-baseline="middle">${esc(p)}</text>`;x+=p.length*1.42}}}
+      for(const p of parts){if(!p)continue;const g=p.match(/^\[(\d+)\]$/);if(g){s+=`<rect x="${x}" y="${it.y-2.2}" width="6.4" height="4.4" rx="1" class="m-gap"/><text x="${x+3.2}" y="${it.y+.2}" font-size="2.6" class="m-gt" text-anchor="middle" dominant-baseline="middle">${g[1]}</text>`;x+=7}else{s+=`<text x="${x}" y="${it.y+.2}" font-size="2.5" class="m-t" dominant-baseline="middle" ${halo}>${esc(p)}</text>`;x+=p.length*MAPCH}}}
   }
-  if(m.north!==false)s+=`<g transform="translate(${W-5},6)"><path d="M0 -4 L2 2 L0 1 L-2 2 z" class="m-n"/><text x="0" y="-5.4" font-size="2.6" text-anchor="middle" class="m-t" font-weight="700">N</text></g>`;
+  if(m.north!==false)s+=`<g transform="translate(${W+M/2},8)"><circle r="4" fill="#fff" stroke="#999" stroke-width=".3"/><path d="M0 -3.2 L1.6 1.8 L0 .9 L-1.6 1.8 z" fill="#222"/><text x="0" y="-5.2" font-size="2.6" text-anchor="middle" class="m-t" font-weight="800">N</text></g>`;
+  if(m.legend){let lx=2;s+=`<g transform="translate(0,${H+4})">${m.legend.map(l=>{const g=`${icon(l[0],lx+2.2,0)}<text x="${lx+5.6}" y=".2" font-size="2.3" class="m-t" dominant-baseline="middle">${esc(l[1])}</text>`;lx+=8+String(l[1]).length*1.3;return g}).join("")}</g>`;
+    s=s.replace(/viewBox="([^"]+)"/,(mm,v)=>{const a=v.split(" ").map(Number);return `viewBox="${a[0]} ${a[1]} ${a[2]} ${a[3]+8}"`})}
   return s+`</svg>`;
 }
 
@@ -1321,7 +1359,7 @@ function renderTest(id,pn){
   if(k==="L"&&au){
     let qi=0, exam=()=>($('input[name="lmode"]:checked')||{}).value==="exam", started=false, unlocked=false;
     const a=new Audio();a.preload="auto";curAudio=a;
-    const load=j=>{qi=j;a.src=au[idx[j]+1].file+"?v=5";$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`};
+    const load=j=>{qi=j;a.src=au[idx[j]+1].file+"?v=6";$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`};
     load(0);
     const sync=()=>{if(curAudio!==a)return;$("#pTime").textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||au[idx[qi]+1].dur)}`;$("#pBar i").style.width=(a.duration?100*a.currentTime/a.duration:0)+"%";
       const pa=$(".prac-only");pa.hidden=exam()&&!unlocked;$("#pBar").classList.toggle("seek",!exam()||unlocked)};
@@ -1725,7 +1763,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=5").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au])=>{
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=6").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au])=>{
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
