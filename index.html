@@ -543,7 +543,7 @@ function say(text,{lang="en-GB",rate=0.95}={}){
 function sayTTS(text,lang,rate){
   if(!("speechSynthesis" in window)){toast("Trình duyệt này không hỗ trợ đọc to. Thử Chrome hoặc Safari.");return}
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=Math.min(rate,0.9);
+  const u=new SpeechSynthesisUtterance(spokenText(text));u.lang=lang;u.rate=Math.min(rate,0.9);
   const v=pickVoice(lang);if(v)u.voice=v;
   speechSynthesis.speak(u);
 }
@@ -1018,6 +1018,7 @@ function renderWeek(n){
     <span class="note">Tốc độ:</span><select class="gap" id="dRate" style="min-width:90px"><option value="0.8">Chậm</option><option value="0.95" selected>Bình thường</option><option value="1.1">Nhanh</option></select></div>
     <ol class="q">${u.dictation.map((d,i)=>`<li><div class="row"><button class="btn sm" data-dict="${i}">${SPK.replace('aria-hidden','style="width:16px;height:16px;vertical-align:-3px" aria-hidden')} Nghe</button><span class="note" data-cnt="${i}">0/3 lần</span></div>
       <textarea rows="2" data-dtext="${i}" aria-label="Câu ${i+1}" autocapitalize="off" spellcheck="false" placeholder="Gõ câu bạn nghe được..."></textarea><div class="diff" data-dout="${i}"></div></li>`).join("")}</ol>
+    <p class="note" style="margin:6px 0">Số viết bằng chữ hay chữ số đều được (8.15 = 8:15 = eight fifteen, $320 = 320 dollars). Không tính hoa/thường, dấu câu, Anh/Mỹ (centre/center). Cách viết chuẩn IELTS: dùng chữ số, giờ 8.15 am, tiền $4,750.</p>
     <details class="morebox"><summary>Transcript cả bài (mở sau khi đã nghe và chép xong)</summary><ol class="q" style="margin-top:8px">${u.dictation.map(d=>`<li>${esc(d)}</li>`).join("")}</ol></details>
     <div class="row"><button class="btn pri" data-check="listen">Chấm chính tả</button><span class="timer" data-out="listen"></span></div></section>`;
 
@@ -1053,7 +1054,7 @@ function renderWeek(n){
   $$("[data-done]").forEach(c=>c.addEventListener("change",()=>{markDone(n,c.dataset.done,c.checked);const r=$(".rail");if(r)r.outerHTML=rail(n)}));
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
-  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=6",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
+  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=7",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
   $$("[data-check]").forEach(b=>b.addEventListener("click",()=>{check(b.dataset.check,u,n);const c=store.get("uchk:"+n,[]);if(!c.includes(b.dataset.check)){c.push(b.dataset.check);store.set("uchk:"+n,c)}}));
   // keep every answer typed in this unit, so going back to an earlier step shows it again
   {const UA="uans:"+n,ua=store.get(UA,{});
@@ -1087,15 +1088,106 @@ function check(kind,u,week,quiet){
   }
   if(kind==="listen"){let ok=0;u.dictation.forEach((d,i)=>{const ta=$(`[data-dtext="${i}"]`);const res=diffWords(d,ta.value);ok+=res.perfect;$(`[data-dout="${i}"]`).innerHTML=res.html});setOut("listen",ok,u.dictation.length,week,quiet)}
 }
+
+/* ---------- numbers: say them like a person, and mark digits or words as the same answer ---------- */
+const NUM_ONES="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const NUM_TENS=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+function numWords(n){n=Math.floor(+n);if(n<20)return NUM_ONES[n];if(n<100)return NUM_TENS[Math.floor(n/10)]+(n%10?"-"+NUM_ONES[n%10]:"");
+  if(n<1000)return NUM_ONES[Math.floor(n/100)]+" hundred"+(n%100?" and "+numWords(n%100):"");
+  for(const [d,name] of [[1e9,"billion"],[1e6,"million"],[1e3,"thousand"]])if(n>=d){const q=Math.floor(n/d),r=n%d;return numWords(q)+" "+name+(r?(r<100?" and ":", ")+numWords(r):"")}}
+function spokenText(t){const DIG=["oh",...NUM_ONES.slice(1,10)];
+  return String(t)
+  .replace(/\b(0\d{3}) (\d{3}) (\d{3})\b/g,(m,...g)=>g.slice(0,3).map(x=>[...x].map(d=>DIG[+d]).join(" ")).join(", "))
+  .replace(/\$(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?:\s(million|billion|thousand))?\b/g,(m,w,dec,sc)=>{w=w.replace(/,/g,"");
+    if(sc)return numWords(w)+(dec?" point "+[...dec].map(d=>NUM_ONES[+d]).join(" "):"")+" "+sc+" dollars";
+    let o=numWords(w)+(+w===1?" dollar":" dollars");if(dec&&+dec)o+=" "+numWords(+(dec+"0").slice(0,2));return o})
+  .replace(/(^|[^\d.,$])([1-9]|1\d|2[0-3])[.:]([0-5]\d)(?![\d%])(?!\s*(?:million|billion|per\b|kg|km|cm|mm|metres|meters|%|percent|per cent|degrees))(?:\s?([ap])\.?m\.?(?![a-z]))?/gi,(m,pre,h,mm,ap)=>
+    pre+(mm==="00"?numWords(h)+(ap?"":" o'clock"):mm[0]==="0"?numWords(h)+" oh "+NUM_ONES[+mm[1]]:numWords(h)+" "+numWords(+mm))+(ap?" "+ap.toLowerCase()+".m.":""))
+  .replace(/\b(\d{1,2})\s?([ap])\.?m\.?(?![a-z])/gi,(m,h,ap)=>h+" "+ap.toLowerCase()+".m.")}
+
+/* canonical tokens for marking: 8.15 = 8:15 = eight fifteen; $320 = 320 dollars = three hundred and twenty dollars;
+   21st = 21 = twenty-first; 0412 556 803 = 0412556803; M-A-R-S-H = Marsh; centre = center; 50% = 50 per cent.
+   Each token remembers which original words it came from (a..b) so the marked answer still shows the original text. */
+const CN_NW={zero:0,oh:0,nought:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const CN_TW={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const CN_OW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30};
+const CN_SC={thousand:1e3,million:1e6,billion:1e9};
+const CN_SAME={center:"centre",theater:"theatre",meter:"metre",color:"colour",favor:"favour",favorite:"favourite",neighbor:"neighbour",neighborhood:"neighbourhood",labor:"labour",behavior:"behaviour",harbor:"harbour",honor:"honour",rumor:"rumour",humor:"humour",enrollment:"enrolment",enroll:"enrol",program:"programme",organize:"organise",organized:"organised",organizer:"organiser",organization:"organisation",recognize:"recognise",realize:"realise",apologize:"apologise",traveling:"travelling",traveled:"travelled",traveler:"traveller",canceled:"cancelled",canceling:"cancelling",license:"licence",defense:"defence",catalog:"catalogue",gray:"grey",jewelry:"jewellery",aluminum:"aluminium",tire:"tyre",doctor:"dr",dollar:"dollars",percent:"percent","&":"and"};
+function cnPrep(o,i){
+  let t=String(o).toLowerCase().replace(/[’‘`]/g,"'").replace(/[“”"()\[\]!?;…]/g,"").replace(/^[^a-z0-9$£€&]+/,"").replace(/[^a-z0-9%]+$/,"");
+  if(!t)return [];
+  const P=k=>({k,a:i,b:i});
+  let m;
+  if(/^[ap]\.?m$/.test(t))return [P(t[0]+"m")];
+  if(m=t.match(/^(\d{1,2}(?:[.:]\d{2})?)([ap])\.?m$/))return [...cnPrep(m[1],i),P(m[2]+"m")];
+  t=t.replace(/(\d),(?=\d{3}(?!\d))/g,"$1");
+  t=t.replace(/^(\d{1,2}):(\d{2})$/,"$1.$2");
+  if(m=t.match(/^[$£€](\d+(?:\.\d+)?)$/))return [P("$"+m[1])];
+  if(m=t.match(/^(\d+(?:\.\d+)?)%$/))return [P(m[1]),P("percent")];
+  if(m=t.match(/^(\d+)(st|nd|rd|th)$/))return [P(m[1])];
+  if(/^([a-z]-){2,}[a-z]$/.test(t))return [P(t.replace(/-/g,""))];
+  if(/[a-z0-9]-[a-z0-9]/.test(t))return t.split("-").filter(Boolean).flatMap(x=>cnPrep(x,i));
+  t=t.replace(/\.(?!\d)/g,"");
+  return [P(CN_SAME[t]||t)]}
+const cnFmt=v=>String(+(+v).toFixed(6));
+function canonToks(orig){
+  let T=orig.flatMap((o,i)=>cnPrep(o,i)),out=[];
+  const isW=k=>k in CN_NW||k in CN_TW||k in CN_OW;
+  // numbers written as words or digits -> one number token
+  for(let i=0;i<T.length;){const k=T[i].k,nx=T[i+1]&&T[i+1].k;
+    let dm=k.match(/^(\$?)(\d+(?:\.\d+)?)$/);
+    if(dm&&!/^\$?0\d/.test(k)){let v=parseFloat(dm[2]),j=i+1;while(j<T.length&&(T[j].k in CN_SC||T[j].k==="hundred")){v*=T[j].k==="hundred"?100:CN_SC[T[j].k];j++}
+      out.push({k:cnFmt(v),a:T[i].a,b:T[j-1].b,dig:true});if(dm[1])out.push({k:"dollars",a:T[i].a,b:T[j-1].b});i=j;continue}
+    if(dm){out.push({k:k.replace(/^\$/,""),a:T[i].a,b:T[i].b,dig:true,lead0:true});if(k[0]==="$")out.push({k:"dollars",a:T[i].a,b:T[i].b});i++;continue}
+    const start=isW(k)&&!(k==="oh"&&!(nx in CN_NW||nx in CN_TW))||(k==="a"&&(nx==="hundred"||nx in CN_SC));
+    if(!start){out.push(T[i]);i++;continue}
+    let total=0,cur=0,last=null,j=i,ord=false,dec="";
+    for(;j<T.length;j++){const w=T[j].k;
+      if(w==="a"&&j===i){cur=1;last="u";continue}
+      if(w in CN_NW){const v=CN_NW[w],ty=v<10?"u":"t";if(last==="u"||last==="t"||(last==="T"&&ty==="t"))break;cur+=v;last=ty;continue}
+      if(w in CN_TW){if(last==="u"||last==="t"||last==="T")break;cur+=CN_TW[w];last="T";continue}
+      if(w in CN_OW){const v=CN_OW[w];if(last==="u"||last==="t"||(last==="T"&&v>=10))break;cur+=v;ord=true;j++;break}
+      if(w==="hundred"){if(last===null||last==="h")break;cur=(cur||1)*100;last="h";continue}
+      if(w in CN_SC){if(last===null)break;total+=(cur||1)*CN_SC[w];cur=0;last="S";continue}
+      if(w==="and"&&(last==="h"||last==="S")&&T[j+1]&&isW(T[j+1].k))continue;
+      if(w==="point"&&last&&last!=="S"&&last!=="D"&&T[j+1]&&CN_NW[T[j+1].k]<10){let d="";while(T[j+1]&&CN_NW[T[j+1].k]<10){j++;d+=CN_NW[T[j].k]}cur+=+("0."+d);dec=d;last="D";continue}
+      break}
+    if(j===i){out.push(T[i]);i++;continue}
+    const v=total+cur;out.push({k:cnFmt(v),a:T[i].a,b:T[j-1].b,word:last!=="S"&&last!=="h"&&!dec&&!ord?last:null,lead0:k==="oh"||k==="zero"});i=j}
+  T=out;out=[];
+  for(let i=0;i<T.length;i++){const x=T[i],y=T[i+1],z=T[i+2];
+    // eight fifteen -> 8.15 (only when both are said as words)
+    if(x.word&&y&&y.word&&+x.k>=1&&+x.k<=12&&+y.k>=10&&+y.k<=59&&(y.word==="T"||y.word==="t"||y.word==="u")&&+y.k>=10){out.push({k:cnFmt(x.k+"."+y.k),a:x.a,b:y.b});i++;continue}
+    // twelve dollars fifty -> 12.5 dollars
+    if(/^\d+$/.test(x.k)&&y&&y.k==="dollars"&&z&&/^\d{1,2}$/.test(z.k)&&+z.k>0&&(z.word||z.dig)){const c=T[i+3]&&T[i+3].k==="cents";out.push({k:cnFmt(+x.k+ +z.k/100),a:x.a,b:(c?T[i+3]:z).b},{k:"dollars",a:y.a,b:y.b});i+=c?3:2;continue}
+    // per cent -> percent
+    if(x.k==="per"&&y&&y.k==="cent"){out.push({k:"percent",a:x.a,b:y.b});i++;continue}
+    out.push(x)}
+  T=out;out=[];
+  for(let i=0;i<T.length;){const x=T[i];
+    // phone numbers and digit-by-digit numbers -> one string of digits
+    if(/^\d+$/.test(x.k)&&(x.lead0||x.k.length===1)){let j=i,str="",singles=0;while(j<T.length&&/^\d+$/.test(T[j].k)&&(T[j].lead0||T[j].dig||T[j].k.length===1)){str+=T[j].k;if(T[j].k.length===1)singles++;j++}
+      if(j-i>=2&&(x.lead0||singles>=3)){out.push({k:str,a:x.a,b:T[j-1].b});i=j;continue}}
+    // spelled out letter by letter: M A R S H -> marsh
+    if(/^[a-z]$/.test(x.k)){let j=i;while(j<T.length&&/^[a-z]$/.test(T[j].k))j++;if(j-i>=3){out.push({k:T.slice(i,j).map(t=>t.k).join(""),a:x.a,b:T[j-1].b});i=j;continue}}
+    out.push(x);i++}
+  return out}
+const canonKey=s=>canonToks(String(s).split(/\s+/).filter(Boolean)).map(t=>t.k).join(" ");
 function diffWords(ref,got){
   const tok=s=>s.split(/\s+/).filter(Boolean);
-  const R=tok(ref),G=tok(got),r=R.map(norm),g=G.map(norm);
+  const R=tok(ref),G=tok(got),rt=canonToks(R),gt=canonToks(G),r=rt.map(t=>t.k),g=gt.map(t=>t.k);
   const m=r.length,n=g.length,L=Array.from({length:m+1},()=>new Array(n+1).fill(0));
   for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=r[i]===g[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
-  let i=0,j=0,out=[],errs=0;
-  while(i<m&&j<n){if(r[i]===g[j]){out.push(esc(R[i]));i++;j++}else if(L[i+1][j]>=L[i][j+1]){out.push(`<span class="add">${esc(R[i])}</span>`);i++;errs++}else{out.push(`<span class="miss">${esc(G[j])}</span>`);j++;errs++}}
-  while(i<m){out.push(`<span class="add">${esc(R[i])}</span>`);i++;errs++}
-  while(j<n){out.push(`<span class="miss">${esc(G[j])}</span>`);j++;errs++}
+  let i=0,j=0,ops=[],errs=0;
+  while(i<m&&j<n){if(r[i]===g[j]){ops.push(["m",i]);i++;j++}else if(L[i+1][j]>=L[i][j+1]){ops.push(["add",i]);i++;errs++}else{ops.push(["miss",j]);j++;errs++}}
+  while(i<m){ops.push(["add",i]);i++;errs++}
+  while(j<n){ops.push(["miss",j]);j++;errs++}
+  const bad=new Set();ops.forEach(([t,x])=>{if(t==="add")for(let q=rt[x].a;q<=rt[x].b;q++)bad.add(q)});
+  const shownR=new Set(),shownG=new Set(),out=[];
+  ops.forEach(([t,x])=>{const tk=t==="miss"?gt[x]:rt[x];for(let q=tk.a;q<=tk.b;q++){
+    if(t==="miss"){if(!shownG.has(q)){shownG.add(q);out.push(`<span class="miss">${esc(G[q])}</span>`)}}
+    else if(!shownR.has(q)){shownR.add(q);out.push(bad.has(q)?`<span class="add">${esc(R[q])}</span>`:esc(R[q]))}}});
+  R.forEach((w,q)=>{if(!shownR.has(q))out.push(esc(w))});
   return {perfect:errs===0&&n>0,html:`<div class="note" style="margin-top:4px">${errs===0&&n>0?'<span class="good">✓ Chính xác</span>':`${errs} chỗ sai · <span class="add" style="color:var(--ok)">xanh</span> = từ đúng bạn thiếu/sai, <span style="color:var(--pencil);text-decoration:line-through">đỏ</span> = từ bạn gõ thừa/sai`}</div><div>${out.join(" ")}</div>`};
 }
 
@@ -1409,7 +1501,7 @@ function markGroups(root,groups){
     const val=n=>{const el=root.querySelector(`[data-q="${n}"]:not([type=radio])`)||root.querySelector(`input[type=radio][data-q="${n}"]:checked`);return el?el.value:""};
     const paint=(n,good)=>{root.querySelectorAll(`[data-q="${n}"]`).forEach(el=>{if(el.type!=="radio"){el.classList.toggle("ok",good);el.classList.toggle("bad",!good)}})};
     const push=(n,good,your,right,why)=>{ok+=good;total++;perN[n]=good;paint(n,good);rows.push({n,good,your,right,why})};
-    const textGap=(n,ans,why)=>{const v=val(n);push(n,!!v.trim()&&ans.split("|").some(a=>normA(v)===normA(a)),v,ans.split("|").join(" / "),why)};
+    const textGap=(n,ans,why)=>{const v=val(n);push(n,!!v.trim()&&ans.split("|").some(a=>normA(v)===normA(a)||canonKey(v)===canonKey(a)),v,ans.split("|").join(" / "),why)};
     const boxGap=(n,a,opts,why)=>{const v=val(n);push(n,v!==""&&+v===a,v===""?"":LET2[+v],`${LET2[a]} (${opts[a]})`,why)};
     if(g.type==="gap"||g.type==="diagram"||(g.type==="flow"&&!g.options))for(let n=g.nums[0];n<=g.nums[1];n++)textGap(n,g.answers[n],g.why&&g.why[n]);
     if(g.type==="flow"&&g.options||g.type==="summary_box")for(let n=g.nums[0];n<=g.nums[1];n++)boxGap(n,g.answers[n],g.options,g.why&&g.why[n]);
@@ -1502,7 +1594,7 @@ function renderTest(id,pn){
   if(k==="L"&&au){
     let qi=0, exam=()=>($('input[name="lmode"]:checked')||{}).value==="exam", started=false, unlocked=false;
     const a=new Audio();a.preload="auto";curAudio=a;
-    const load=j=>{qi=j;a.src=au[idx[j]+1].file+"?v=6";$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`};
+    const load=j=>{qi=j;a.src=au[idx[j]+1].file+"?v=7";$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`};
     load(0);
     const sync=()=>{if(curAudio!==a)return;$("#pTime").textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||au[idx[qi]+1].dur)}`;$("#pBar i").style.width=(a.duration?100*a.currentTime/a.duration:0)+"%";
       const pa=$(".prac-only");pa.hidden=exam()&&!unlocked;$("#pBar").classList.toggle("seek",!exam()||unlocked)};
@@ -1980,7 +2072,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=6").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=7").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
