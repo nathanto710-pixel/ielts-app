@@ -238,7 +238,12 @@ body.noteach .teach{display:none}
 .player{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .player .btn.pri{background:var(--sk);border-color:var(--sk)}
 .pmid{flex:1;min-width:180px}
-.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.pbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px;touch-action:none}
+.pparts{flex-basis:100%;gap:6px}
+.player{position:sticky;top:calc(var(--toph,64px) + 4px);z-index:19;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+@media (max-width:600px){.player{position:static;padding:6px 8px;gap:6px 8px}.player #pPlay{padding:6px 12px;font-size:14px}.player .btn.sm{padding:4px 9px}.pparts .note{display:none}.pmid{min-width:0;flex:1 1 150px}.player select.gap{min-width:58px!important}
+  .tbar{padding:6px 10px;gap:6px}.tbar #tCmp{flex-basis:100%;order:-1;font-size:12px;line-height:1.3}.tbar #tProg{font-size:12px}}
+.evplay{margin:4px 6px 0 0}
 .pbar.seek{cursor:pointer}
 .pbar i{display:block;height:100%;width:0;background:var(--sk)}
 .group{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
@@ -702,24 +707,31 @@ document.addEventListener("keydown",e=>{if(!(e.metaKey||e.ctrlKey)||e.key.toLowe
   if(!$("[data-anno]")&&!annoHist.undo.length&&!annoHist.redo.length)return;
   e.preventDefault();annoStep(e.shiftKey?1:-1)});
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="y"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")){e.preventDefault();annoStep(1)}});
-function selInPassage(){const sel=getSelection();if(!sel||sel.isCollapsed||!String(sel).trim())return null;
-  const r=sel.getRangeAt(0);const el=n=>n.nodeType===1?n:n.parentElement;
+/* the selection is turned into plain character offsets at once: on iPad, tapping the button clears the live selection first */
+function selInPassage(){const sel=getSelection();if(!sel||sel.isCollapsed||!String(sel).trim()||!sel.rangeCount)return null;
+  const r=sel.getRangeAt(0).cloneRange();const el=n=>n.nodeType===1?n:n.parentElement;
   const p1=el(r.startContainer).closest("[data-pk]"),p2=el(r.endContainer).closest("[data-pk]");
-  if(!p1||p1!==p2)return null;const box=p1.closest("[data-anno]");if(!box)return null;return {r,p:p1,box}}
-function hlCheck(){const s=selInPassage();if(!s){hlb.hidden=true;return}
+  const box=(p1||p2)&&(p1||p2).closest("[data-anno]");if(!box)return null;
+  const segs=[];box.querySelectorAll("[data-pk]").forEach(P=>{if(!r.intersectsNode(P))return;const pr=document.createRange();pr.selectNodeContents(P);
+    if(r.compareBoundaryPoints(Range.START_TO_START,pr)>0)pr.setStart(r.startContainer,r.startOffset);
+    if(r.compareBoundaryPoints(Range.END_TO_END,pr)<0)pr.setEnd(r.endContainer,r.endOffset);
+    let [a,b]=textOffsets(P,pr);const lab=P.querySelector(".pl");a=Math.max(a,lab&&P.firstChild===lab?lab.textContent.length:0);if(b>a&&P.textContent.slice(a,b).trim())segs.push({p:P,s:a,e:b})});
+  return segs.length?{r,box,segs}:null}
+let hlPress=false;
+function hlCheck(){const s=selInPassage();if(!s){if(!hlPress)hlb.hidden=true;return}
   hlRange=s;const b=s.r.getBoundingClientRect();hlb.hidden=false;
   const top=b.bottom+10+hlb.offsetHeight>innerHeight?b.top-hlb.offsetHeight-10:b.bottom+10; // below the selection (iOS shows its own menu above)
   hlb.style.left=Math.max(8,Math.min(innerWidth-hlb.offsetWidth-8,b.left+b.width/2-hlb.offsetWidth/2))+"px";hlb.style.top=Math.max(8,top)+"px"}
 document.addEventListener("selectionchange",()=>{clearTimeout(hlTimer);hlTimer=setTimeout(hlCheck,250)});
 document.addEventListener("mouseup",()=>setTimeout(hlCheck,10));
 hlb.addEventListener("mousedown",e=>e.preventDefault());
-hlb.addEventListener("click",e=>{const btn=e.target.closest("[data-hc]");if(!btn||!hlRange)return;const {r,p,box}=hlRange;
-  const [s,en]=textOffsets(p,r);if(en<=s)return;const c=btn.dataset.hc==="b"?"b":"y";
-  const scope=box.dataset.anno;const old=store.get(annoKey(scope),[]);const id="a"+Date.now().toString(36);
-  let S=s,E=en,notes=[];const list=old.filter(a=>{if(a.p===p.dataset.pk&&a.s<E&&a.e>S){S=Math.min(S,a.s);E=Math.max(E,a.e);if(a.note)notes.push(a.note);return false}return true});
-  const full=p.textContent.slice(S,E);
-  const item={id,p:p.dataset.pk,s:S,e:E,c,t:full.slice(0,200)};if(notes.length)item.note=notes.join(" | ");list.push(item);
-  getSelection().removeAllRanges();hlb.hidden=true;hlRange=null;annoSave(scope,list,btn.dataset.hc==="n"?"Đã thêm ghi chú":"Đã tô");
+hlb.addEventListener("pointerdown",()=>{hlPress=true;setTimeout(()=>hlPress=false,1500)});
+hlb.addEventListener("click",e=>{const btn=e.target.closest("[data-hc]");if(!btn||!hlRange)return;const {box,segs}=hlRange;const c=btn.dataset.hc==="b"?"b":"y";
+  const scope=box.dataset.anno;let list=store.get(annoKey(scope),[]);const id0="a"+Date.now().toString(36);let id=id0;
+  segs.forEach((g,k)=>{const pk=g.p.dataset.pk;let S=g.s,E=g.e,notes=[];
+    list=list.filter(a=>{if(a.p===pk&&a.s<E&&a.e>S){S=Math.min(S,a.s);E=Math.max(E,a.e);if(a.note)notes.push(a.note);return false}return true});
+    const item={id:k?id0+"_"+k:id0,p:pk,s:S,e:E,c,t:g.p.textContent.slice(S,E).slice(0,200)};if(notes.length)item.note=notes.join(" | ");list.push(item)});
+  hlPress=false;getSelection().removeAllRanges();hlb.hidden=true;hlRange=null;annoSave(scope,list,btn.dataset.hc==="n"?"Đã thêm ghi chú":"Đã tô");
   if(btn.dataset.hc==="n"){const m=box.querySelector(`mark[data-aid="${id}"]`);m&&openNote(m)}});
 function openNote(m){const box=m.closest("[data-anno]");const scope=box.dataset.anno;const list=store.get(annoKey(scope),[]);const a=list.find(x=>x.id===m.dataset.aid);if(!a)return;
   const b=m.getBoundingClientRect();
@@ -1423,10 +1435,11 @@ function renderTests(){
   app.innerHTML=`<div class="stack">
   <div class="stack hero-band" style="gap:8px"><div class="eyebrow">${TESTS.listening.length} đề Listening · ${TESTS.reading.length} đề Reading · chấm điểm tự động</div>
     <h1 class="h1">Đề luyện full</h1>
-    <p class="lead">Unit nào làm đề số đó. Đề 1-4 dễ hơn, 5-8 đúng band 7, 9-12 khó hơn.</p>
+    <p class="lead">Listening chia 3 mức: Dễ, Trung bình (ngang đề thật), Khó. Làm quen bằng mức Dễ rồi chuyển lên Trung bình càng sớm càng tốt; điểm ở mức Trung bình mới gần điểm thi thật.</p>
     <div class="callout blue">Đây là đề <b>soạn mới theo đúng dạng thi thật</b>. Mỗi tuần làm thêm 1 đề chính thức miễn phí ở cuối trang.</div></div>
   ${TIPS&&TIPS.skills&&TIPS.skills.L?`<div class="cols">${[["L","Listening"],["R","Reading"]].map(([k,n])=>`<details class="tipbox" data-sk="${k}"><summary>💡 6 trick ngày thi: ${n}</summary><ol>${(TIPS.skills[k]||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`).join("")}</div>`:""}
-  <section class="stack" data-sk="L" style="gap:12px"><div class="sec-h"><span class="tag">L</span><h2 class="h2">Listening (40 câu, có audio)</h2></div><div class="tgrid">${TESTS.listening.map(card).join("")}</div></section>
+  <section class="stack" data-sk="L" style="gap:12px"><div class="sec-h"><span class="tag">L</span><h2 class="h2">Listening (40 câu, có audio)</h2></div>
+    ${[["easy","Mức Dễ","dễ hơn đề thật: đáp án nói rõ, bẫy dễ nhận ra. Dùng để làm quen dạng câu hỏi."],["medium","Mức Trung bình","ngang đề Cambridge 15-19: đáp án chỉ nói 1 lần, bẫy tự nhiên, sửa xong là đi tiếp."],["hard","Mức Khó","ngang những phần khó nhất của đề thật: nhiều bẫy, đáp án nằm giữa câu, tốc độ nhanh hơn."]].map(([k,n,d])=>{const L=TESTS.listening.filter(t=>(t.tier||"easy")===k);return L.length?`<h3 class="h3" style="margin:6px 0 0">${n} · ${L.length} đề</h3><p class="note" style="margin:0">${d}</p><div class="tgrid">${L.map(card).join("")}</div>`:""}).join("")}</section>
   <section class="stack" data-sk="R" style="gap:12px"><div class="sec-h"><span class="tag">R</span><h2 class="h2">Reading Academic (3 bài, 40 câu)</h2></div><div class="tgrid">${TESTS.reading.map(card).join("")}</div></section>
   <section class="stack" style="gap:10px"><div class="sec-h"><h2 class="h2">Đề chính thức miễn phí</h2></div><ul>
     <li><a href="https://takeielts.britishcouncil.org/prepare/ielts-free-practice-mock-tests/academic/listening" target="_blank" rel="noopener">British Council: Academic Listening practice tests</a> (có audio và đáp án)</li>
@@ -1575,6 +1588,7 @@ function hlVocab(root,t,on){
     frag.append(s.slice(last));n.replaceWith(frag)}
 }
 
+{const setTop=()=>{const t=document.querySelector(".top");if(t)document.documentElement.style.setProperty("--toph",t.offsetHeight+"px")};addEventListener("resize",setTop);addEventListener("load",setTop);setTimeout(setTop,0);try{new ResizeObserver(setTop).observe(document.querySelector(".top"))}catch(e){}}
 function renderTest(id,pn){
   const t=findTest(id); if(!t){location.hash="#de";return}
   const k=t.kind==="listening"?"L":"R"; const secs=k==="L"?t.parts:t.passages;
@@ -1588,7 +1602,7 @@ function renderTest(id,pn){
   if(k==="L"){
     h+=`<div class="row" style="margin-top:6px"><label class="row" style="gap:4px"><input type="radio" name="lmode" value="exam" ${full?"checked":""}> Chế độ thi (chỉ nghe 1 lần, không tua)</label><label class="row" style="gap:4px"><input type="radio" name="lmode" value="prac" ${full?"":"checked"}> Chế độ luyện (tua, nghe lại, đổi tốc độ)</label></div>
     ${au?`<div class="player"><button class="btn pri" id="pPlay">▶ Bắt đầu nghe</button><div class="pmid"><div class="row" style="justify-content:space-between"><span id="pLabel" class="note">Part ${idx[0]+1}</span><span class="timer" id="pTime">0:00 / ${fmt(au[idx[0]+1].dur)}</span></div><div class="pbar" id="pBar"><i></i></div></div>
-      <span class="prac-only row"><button class="btn sm" id="pBack">⟲ 5s</button><select class="gap" id="pRate" style="min-width:70px"><option value="0.85">0.85x</option><option value="1" selected>1x</option><option value="1.1">1.1x</option></select></span></div>
+      <span class="prac-only row"><button class="btn sm" id="pBack">⟲ 5s</button><button class="btn sm" id="pFwd">5s ⟳</button><select class="gap" id="pRate" style="min-width:70px"><option value="0.85">0.85x</option><option value="1" selected>1x</option><option value="1.1">1.1x</option></select></span>${idx.length>1?`<div class="prac-only row pparts"><span class="note">Nhảy tới:</span>${idx.map((i,j)=>`<button class="btn sm" data-pj="${j}">Part ${i+1}</button>`).join("")}</div>`:""}</div>
       <p class="note">${full?"Như thi thật: đọc câu hỏi trong lúc audio cho thời gian đọc, nghe 1 lần, cuối mỗi Part có thời gian kiểm tra. Thi trên máy có thêm 2 phút cuối để soát bài.":"Nghe xong mà chưa chắc, chuyển sang chế độ luyện để tua lại đúng đoạn."}</p>`:`<div class="callout">Audio của đề này chưa có. Tải lại trang sau.</div>`}`;
   } else {
     h+=`<div class="row" style="margin-top:6px"><span class="note">Thời gian ${full?"60 phút":"20 phút"}:</span>${timerWidget("tR",full?60:20)}<span class="note">Bôi đen chữ trong bài đọc rồi bấm <b>Tô vàng</b> để đánh dấu.</span></div>`;
@@ -1604,6 +1618,7 @@ function renderTest(id,pn){
   h+=`<div class="tbar"><span id="tProg" class="note">0/${groups.reduce((a,g)=>a+g.nums[1]-g.nums[0]+1,0)} câu đã làm</span><span id="tScore" class="tscore"></span><span id="tCmp" class="note"></span><button class="btn" id="tReset">Làm lại</button><button class="btn pri" id="tSubmit">Nộp bài</button></div></div>`;
   app.innerHTML=h;
   const root=app;
+  {const pe=$(".player",root),th=$(".thead",root);if(pe&&th)th.after(pe)}
   $$("[data-anno]",root).forEach(applyAnno);
   $$(".group",root).forEach((el,i)=>{const g=groups[i];if(!g)return;const tip=tipsHTML(typeKey(g,t.kind));if(tip){const ins=el.querySelector(".ginstr");(ins||el.firstChild).insertAdjacentHTML("afterend",tip)}});
   // restore draft
@@ -1626,21 +1641,36 @@ function renderTest(id,pn){
   if(k==="L"&&au){
     let qi=0, exam=()=>($('input[name="lmode"]:checked')||{}).value==="exam", started=false, unlocked=false;
     const a=new Audio();a.preload="auto";curAudio=a;
-    const load=j=>{qi=j;a.src=au[idx[j]+1].file+"?v=7";$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`};
-    load(0);
+    const bu={},bp={},net=j=>au[idx[j]+1].file+"?v=7";
+    const fetchPart=j=>j<idx.length?(bp[j]||(bp[j]=fetch(net(j)).then(r=>r.ok?r.blob():null).then(b=>b?(bu[j]=URL.createObjectURL(b)):null).catch(()=>{bp[j]=null;return null}))):Promise.resolve(null);
+    addEventListener("hashchange",()=>{a.pause();Object.values(bu).forEach(u=>URL.revokeObjectURL(u))},{once:true});
+    const rateNow=()=>exam()&&!unlocked?1:+$("#pRate").value;
+    const setSrc=(j,t,play)=>{a.src=bu[j]||net(j);a.playbackRate=rateNow();
+      a.addEventListener("loadedmetadata",()=>{if(t)a.currentTime=t;a.playbackRate=rateNow();if(play)a.play().catch(()=>{})},{once:true});if(play)a.play().catch(()=>{});
+      if(!bu[j])fetchPart(j).then(u=>{if(u&&qi===j&&!a.src.startsWith("blob:"))setSrc(j,a.currentTime,!a.paused)})};
+    const label=j=>{$("#pLabel").textContent=`Part ${idx[j]+1}${idx.length>1?` (${j+1}/${idx.length})`:""}`;$$("[data-pj]").forEach(b=>b.classList.toggle("pri",+b.dataset.pj===j))};
+    const load=(j,t,play)=>{qi=j;label(j);setSrc(j,t||0,!!play)};
+    load(0);fetchPart(0);
     const sync=()=>{if(curAudio!==a)return;$("#pTime").textContent=`${fmt(a.currentTime)} / ${fmt(a.duration||au[idx[qi]+1].dur)}`;$("#pBar i").style.width=(a.duration?100*a.currentTime/a.duration:0)+"%";
-      const pa=$(".prac-only");pa.hidden=exam()&&!unlocked;$("#pBar").classList.toggle("seek",!exam()||unlocked)};
+      $$(".prac-only").forEach(pa=>pa.hidden=exam()&&!unlocked);$("#pBar").classList.toggle("seek",!exam()||unlocked)};
     a.addEventListener("timeupdate",()=>{sync();const s=$(`.tsec[data-sec="${idx[qi]}"] .tscript`);if(s&&!s.hidden){const m=au[idx[qi]+1].marks;$$(".tl",s).forEach(l=>{const mk=m[l.dataset.li];l.classList.toggle("now",!!mk&&a.currentTime>=mk[0]&&a.currentTime<mk[1])})}});
-    a.addEventListener("ended",()=>{if(curAudio!==a)return;if(qi<idx.length-1){load(qi+1);a.play()}else{$("#pPlay").textContent="▶ Nghe lại từ đầu";started=false;toast("Hết phần nghe. Kiểm tra lại rồi bấm Nộp bài.")}});
-    a.addEventListener("play",()=>{if(curAudio!==a)return;$("#pPlay").textContent="❚❚ Tạm dừng"});
+    a.addEventListener("ended",()=>{if(curAudio!==a)return;if(qi<idx.length-1){load(qi+1,0,true)}else{$("#pPlay").textContent="▶ Nghe lại từ đầu";started=false;toast("Hết phần nghe. Kiểm tra lại rồi bấm Nộp bài.")}});
+    a.addEventListener("play",()=>{if(curAudio!==a)return;$("#pPlay").textContent="❚❚ Tạm dừng";fetchPart(qi);fetchPart(qi+1)});
     a.addEventListener("pause",()=>{if(curAudio!==a)return;if(!a.ended)$("#pPlay").textContent="▶ Nghe tiếp"});
-    $("#pPlay").addEventListener("click",()=>{if(a.paused){if(a.ended&&qi===idx.length-1){load(0)}a.playbackRate=exam()&&!unlocked?1:+$("#pRate").value;a.play().catch(()=>toast("Không phát được audio."));started=true}else{a.pause();if(exam()&&!unlocked)toast("Thi thật không được dừng. Ở đây vẫn cho dừng để bạn nghỉ.")}});
+    $("#pPlay").addEventListener("click",()=>{if(a.paused){if(a.ended&&qi===idx.length-1){load(0,0,true);started=true;return}a.playbackRate=exam()&&!unlocked?1:+$("#pRate").value;a.play().catch(()=>toast("Không phát được audio."));started=true}else{a.pause();if(exam()&&!unlocked)toast("Thi thật không được dừng. Ở đây vẫn cho dừng để bạn nghỉ.")}});
     $("#pBack").addEventListener("click",()=>{a.currentTime=Math.max(0,a.currentTime-5)});
+    $("#pFwd").addEventListener("click",()=>{a.currentTime=Math.min(a.duration||0,a.currentTime+5)});
+    $$("[data-pj]").forEach(b=>b.addEventListener("click",()=>{const j=+b.dataset.pj;curAudio=a;if(j===qi){a.currentTime=0;a.play().catch(()=>{})}else load(j,0,true);started=true}));
     $("#pRate").addEventListener("change",()=>{a.playbackRate=+$("#pRate").value});
-    $("#pBar").addEventListener("click",e=>{if(exam()&&!unlocked)return;const r=e.currentTarget.getBoundingClientRect();if(a.duration)a.currentTime=a.duration*(e.clientX-r.left)/r.width});
+    {const bar=$("#pBar");let drag=false,last=0;const frac=e=>{const r=bar.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+    const show=f=>{last=f;bar.firstChild.style.width=100*f+"%";$("#pTime").textContent=`${fmt(f*(a.duration||0))} / ${fmt(a.duration||0)}`};
+    bar.addEventListener("pointerdown",e=>{if(exam()&&!unlocked||!a.duration)return;drag=true;bar.setPointerCapture(e.pointerId);show(frac(e))});
+    bar.addEventListener("pointermove",e=>{if(drag)show(frac(e))});
+    bar.addEventListener("pointerup",e=>{if(!drag)return;drag=false;a.currentTime=frac(e)*a.duration});bar.addEventListener("pointercancel",()=>{drag=false});
+    a.addEventListener("timeupdate",()=>{if(drag)show(last)})}
     $$('input[name="lmode"]').forEach(r=>r.addEventListener("change",()=>{if(exam()&&!unlocked)a.playbackRate=1;sync()}));
     sync();
-    pl={a,seekTo:(sec,li)=>{const j=idx.indexOf(sec);const go=()=>{const t=au[sec+1].marks[li][0];let n=0;const fix=()=>{if(Math.abs(a.currentTime-t)>1.5&&a.currentTime<t&&n++<20){a.currentTime=t}else a.removeEventListener("progress",fix)};a.currentTime=t;a.play();a.addEventListener("progress",fix);setTimeout(fix,400);setTimeout(fix,1200)};if(j!==qi){load(j);a.addEventListener("canplaythrough",go,{once:true});a.load()}else go()},unlock:()=>{unlocked=true;sync()}};
+    pl={a,seekTo:(sec,li)=>{const j=idx.indexOf(sec);const mk=au[sec+1].marks[li];if(j<0||!mk)return;curAudio=a;if(j!==qi)load(j,mk[0],true);else{a.currentTime=mk[0];a.play().catch(()=>{})}},unlock:()=>{unlocked=true;sync()}};
   }
   const showResult=save=>{
     const r=markGroups(root,groups);
@@ -1660,6 +1690,9 @@ function renderTest(id,pn){
     if(k==="L"&&au){pl.unlock();for(const i of idx){const s=secs[i];const box=$(`.tsec[data-sec="${i}"] .tscript`);box.hidden=false;
       box.innerHTML=`<details open><summary>Transcript Part ${i+1} (bấm ▶ để nghe lại đúng câu đó)</summary><div class="tlines">${s.script.map((x,li)=>x.sp?`<div class="tl" data-li="${li}"><button class="spk" data-seek="${i}:${li}" aria-label="Nghe câu này">▶</button><b>${esc(s.speakers[x.sp].name)}:</b> ${esc(x.t)}</div>`:"").join("")}</div></details>`}
       $$(".tlines",root).forEach(x=>hlVocab(x,t,true));
+      $$(".evline",root).forEach(el=>{const b=el.querySelector("[data-ev]");if(!b||el.querySelector("[data-seek]"))return;const q=normQ(b.dataset.ev);
+        for(const i of idx){const li=secs[i].script.findIndex(x=>x.t&&normQ(x.t).includes(q));const mk=li>=0&&au[i+1].marks[li];
+          if(mk){b.insertAdjacentHTML("beforebegin",`<button type="button" class="btn sm evplay" data-seek="${i}:${li}">▶ Nghe đoạn này · Part ${i+1}, ${fmt(mk[0])}</button> `);break}}});
       $$("[data-seek]",root).forEach(b=>b.addEventListener("click",()=>{const [sec,li]=b.dataset.seek.split(":").map(Number);pl.seekTo(sec,li)}))}
     const msg=full?`Bạn được ${r.ok}/40, khoảng band ${toBand(k,r.ok)}. Mục tiêu band 7 cần khoảng 30 câu.`:`Bạn đúng ${r.ok}/${r.total}. Xem giải thích ngay dưới mỗi nhóm câu hỏi.`;
     $("#tSubmit").disabled=true;if(!save)return;toast(msg);
