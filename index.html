@@ -1081,7 +1081,7 @@ function renderWeek(n){
   $$("[data-done]").forEach(c=>c.addEventListener("change",()=>{markDone(n,c.dataset.done,c.checked);const r=$(".rail");if(r)r.outerHTML=rail(n)}));
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
-  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=8",rate<0.9?0.8:rate>1?1.1:1,$(`[data-dbar="${i}"]`))}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
+  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=9",rate<0.9?0.8:rate>1?1.1:1,$(`[data-dbar="${i}"]`))}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
   $$("[data-check]").forEach(b=>b.addEventListener("click",()=>{check(b.dataset.check,u,n);const c=store.get("uchk:"+n,[]);if(!c.includes(b.dataset.check)){c.push(b.dataset.check);store.set("uchk:"+n,c)}}));
   // keep every answer typed in this unit, so going back to an earlier step shows it again
   {const UA="uans:"+n,ua=store.get(UA,{});
@@ -1439,7 +1439,7 @@ function renderTests(){
     <div class="callout blue">Đây là đề <b>soạn mới theo đúng dạng thi thật</b>. Mỗi tuần làm thêm 1 đề chính thức miễn phí ở cuối trang.</div></div>
   ${TIPS&&TIPS.skills&&TIPS.skills.L?`<div class="cols">${[["L","Listening"],["R","Reading"]].map(([k,n])=>`<details class="tipbox" data-sk="${k}"><summary>💡 6 trick ngày thi: ${n}</summary><ol>${(TIPS.skills[k]||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`).join("")}</div>`:""}
   <section class="stack" data-sk="L" style="gap:12px"><div class="sec-h"><span class="tag">L</span><h2 class="h2">Listening (40 câu, có audio)</h2></div>
-    ${[["easy","Mức Dễ","dễ hơn đề thật: đáp án nói rõ, bẫy dễ nhận ra. Dùng để làm quen dạng câu hỏi."],["medium","Mức Trung bình","ngang đề Cambridge 15-19: đáp án chỉ nói 1 lần, bẫy tự nhiên, sửa xong là đi tiếp."],["hard","Mức Khó","ngang những phần khó nhất của đề thật: nhiều bẫy, đáp án nằm giữa câu, tốc độ nhanh hơn."]].map(([k,n,d])=>{const L=TESTS.listening.filter(t=>(t.tier||"easy")===k);return L.length?`<h3 class="h3" style="margin:6px 0 0">${n} · ${L.length} đề</h3><p class="note" style="margin:0">${d}</p><div class="tgrid">${L.map(card).join("")}</div>`:""}).join("")}</section>
+    ${[["easy","Mức Dễ","dễ hơn đề thật: đáp án nói rõ, bẫy dễ nhận ra. Dùng để làm quen dạng câu hỏi."],["medium","Mức Trung bình","ngang đề Cambridge 15-19: đáp án chỉ nói 1 lần, bẫy tự nhiên, sửa xong là đi tiếp."],["hard","Mức Khó","ngang những phần khó nhất của đề thật: nhiều bẫy, đáp án nằm giữa câu, nội dung học thuật hơn. Tốc độ đọc vẫn như đề thật."]].map(([k,n,d])=>{const L=TESTS.listening.filter(t=>(t.tier||"easy")===k);return L.length?`<h3 class="h3" style="margin:6px 0 0">${n} · ${L.length} đề</h3><p class="note" style="margin:0">${d}</p><div class="tgrid">${L.map(card).join("")}</div>`:""}).join("")}</section>
   <section class="stack" data-sk="R" style="gap:12px"><div class="sec-h"><span class="tag">R</span><h2 class="h2">Reading Academic (3 bài, 40 câu)</h2></div><div class="tgrid">${TESTS.reading.map(card).join("")}</div></section>
   <section class="stack" style="gap:10px"><div class="sec-h"><h2 class="h2">Đề chính thức miễn phí</h2></div><ul>
     <li><a href="https://takeielts.britishcouncil.org/prepare/ielts-free-practice-mock-tests/academic/listening" target="_blank" rel="noopener">British Council: Academic Listening practice tests</a> (có audio và đáp án)</li>
@@ -1645,7 +1645,7 @@ function renderTest(id,pn){
   if(k==="L"&&au){
     let qi=0, exam=()=>($('input[name="lmode"]:checked')||{}).value==="exam", started=false, unlocked=false;
     const a=new Audio();a.preload="auto";curAudio=a;
-    const bu={},bp={},net=j=>au[idx[j]+1].file+"?v=8";
+    const bu={},bp={},net=j=>au[idx[j]+1].file+"?v=9";
     const fetchPart=j=>j<idx.length?(bp[j]||(bp[j]=fetch(net(j)).then(r=>r.ok?r.blob():null).then(b=>b?(bu[j]=URL.createObjectURL(b)):null).catch(()=>{bp[j]=null;return null}))):Promise.resolve(null);
     addEventListener("hashchange",()=>{a.pause();Object.values(bu).forEach(u=>URL.revokeObjectURL(u))},{once:true});
     const rateNow=()=>exam()&&!unlocked?1:+$("#pRate").value;
@@ -2141,7 +2141,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=8").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=9").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
