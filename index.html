@@ -679,10 +679,10 @@ function wrapRange(range,cls,id){ // wrap every text node piece in the range
 const wsq=x=>String(x||"").replace(/\s+/g," ").trim();
 function annoLegend(box){const prev=box.previousElementSibling;if(prev&&prev.classList.contains("hlegend"))return;
   box.insertAdjacentHTML("beforebegin",'<div class="hlegend"><span><i class="lg-y"></i>Bạn tô vàng</span><span><i class="lg-b"></i>Bạn tô xanh</span><span><i class="lg-ev"></i>Bằng chứng đáp án</span><span><i class="lg-tv"></i>Từ vựng của đề</span><span class="lg-k">Bôi đen chữ để tô · bấm chỗ đã tô để sửa/xoá · ⌘Z / Ctrl+Z để hoàn tác</span></div>')}
-function applyAnno(box){const scope=box.dataset.anno;if(!scope)return;annoLegend(box);
+function applyAnno(box){const scope=box.dataset.anno;if(!scope)return;if(!box.dataset.annoq)annoLegend(box);
   box.querySelectorAll("mark.uh").forEach(m=>m.replaceWith(...m.childNodes));box.normalize();
   const list=store.get(annoKey(scope),[]);let dirty=false;const keep=[];
-  for(const a of list){const p=box.querySelector(`p[data-pk="${a.p}"]`);if(!p){keep.push(a);continue}
+  for(const a of list){const p=box.querySelector(`[data-pk="${a.p}"]`);if(!p){keep.push(a);continue}
     const txt=p.textContent;let st=a.s,en=a.e;
     if(a.t&&wsq(txt.slice(st,en)).slice(0,190)!==wsq(a.t).slice(0,190)){ // text moved or changed: find it again
       const j=txt.indexOf(a.t);if(j<0){dirty=true;continue}
@@ -743,7 +743,7 @@ function openNote(m){const box=m.closest("[data-anno]");const scope=box.dataset.
   notePop.onclick=ev=>{const k=ev.target.dataset&&ev.target.dataset.np;if(!k)return;const L=store.get(annoKey(scope),[]);const i=L.findIndex(x=>x.id===a.id);if(i<0)return;
     if(k==="save")L[i].note=ta.value.trim();if(k==="y"||k==="b")L[i].c=k;if(k==="del")L.splice(i,1);
     notePop.hidden=true;if(k!=="close")annoSave(scope,L,{save:"Đã lưu ghi chú",y:"Đã đổi màu",b:"Đã đổi màu",del:"Đã xoá tô"}[k]);else applyAnno(box)}}
-document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.uh");if(m&&getSelection().isCollapsed){e.stopImmediatePropagation();e.preventDefault();openNote(m);return}
+document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("mark.uh");if(m&&getSelection().isCollapsed&&!m.closest("label")){e.stopImmediatePropagation();e.preventDefault();openNote(m);return}
   if(!notePop.hidden&&!e.target.closest(".notepop"))notePop.hidden=true},true);
 
 /* evidence: highlight a quoted span in the passage or transcript */
@@ -1081,7 +1081,7 @@ function renderWeek(n){
   $$("[data-done]").forEach(c=>c.addEventListener("change",()=>{markDone(n,c.dataset.done,c.checked);const r=$(".rail");if(r)r.outerHTML=rail(n)}));
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
-  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=7",rate<0.9?0.8:rate>1?1.1:1,$(`[data-dbar="${i}"]`))}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
+  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=8",rate<0.9?0.8:rate>1?1.1:1,$(`[data-dbar="${i}"]`))}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
   $$("[data-check]").forEach(b=>b.addEventListener("click",()=>{check(b.dataset.check,u,n);const c=store.get("uchk:"+n,[]);if(!c.includes(b.dataset.check)){c.push(b.dataset.check);store.set("uchk:"+n,c)}}));
   // keep every answer typed in this unit, so going back to an earlier step shows it again
   {const UA="uans:"+n,ua=store.get(UA,{});
@@ -1401,7 +1401,7 @@ const LET2="ABCDEFGHIJKLMNOP";
 const BANDS={L:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
              R:[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]};
 const toBand=(k,s)=>BANDS[k].find(([m])=>s>=m)[1];
-function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=9").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
+function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=10").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
 function stopAudio(){if(curAudio){curAudio.pause();curAudio=null}}
 document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!e.target.closest||!e.target.closest("[data-dtext]"))return;
   const box=e.target.closest("li");const h=box&&box.querySelector("[data-dbar]");
@@ -1619,6 +1619,10 @@ function renderTest(id,pn){
   app.innerHTML=h;
   const root=app;
   {const pe=$(".player",root),th=$(".thead",root);if(pe&&th)th.after(pe)}
+  $$(".group",root).forEach((el,i)=>{const g=groups[i];if(!g)return;el.dataset.anno=`${id}:q${g.nums[0]}`;el.dataset.annoq="1";
+    el.querySelectorAll(".qi").forEach(q=>[...q.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const w=document.createElement("span");w.className="qs";n.replaceWith(w);w.appendChild(n)}}));
+    const C=[...el.querySelectorAll(".ginstr,.gtitle,.gl,.gsum,.fstep,.qt,.qs,.optbox>div,.opt>span:last-child,td,th,h5,.tfkey,.exline")];
+    C.filter(x=>!C.some(y=>y!==x&&x.contains(y))).forEach((x,k)=>x.dataset.pk="q"+k)});
   $$("[data-anno]",root).forEach(applyAnno);
   $$(".group",root).forEach((el,i)=>{const g=groups[i];if(!g)return;const tip=tipsHTML(typeKey(g,t.kind));if(tip){const ins=el.querySelector(".ginstr");(ins||el.firstChild).insertAdjacentHTML("afterend",tip)}});
   // restore draft
@@ -1641,7 +1645,7 @@ function renderTest(id,pn){
   if(k==="L"&&au){
     let qi=0, exam=()=>($('input[name="lmode"]:checked')||{}).value==="exam", started=false, unlocked=false;
     const a=new Audio();a.preload="auto";curAudio=a;
-    const bu={},bp={},net=j=>au[idx[j]+1].file+"?v=7";
+    const bu={},bp={},net=j=>au[idx[j]+1].file+"?v=8";
     const fetchPart=j=>j<idx.length?(bp[j]||(bp[j]=fetch(net(j)).then(r=>r.ok?r.blob():null).then(b=>b?(bu[j]=URL.createObjectURL(b)):null).catch(()=>{bp[j]=null;return null}))):Promise.resolve(null);
     addEventListener("hashchange",()=>{a.pause();Object.values(bu).forEach(u=>URL.revokeObjectURL(u))},{once:true});
     const rateNow=()=>exam()&&!unlocked?1:+$("#pRate").value;
@@ -2137,7 +2141,7 @@ async function fillToday(){
 }
 
 /* ---------------- boot ---------------- */
-Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=7").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
+Promise.all([fetch("data.json?v=6").then(r=>r.json()),fetch("dict.json?v=5").then(r=>r.json()).catch(()=>null),fetch("audio.json?v=8").then(r=>r.json()).catch(()=>({})),fetch("words.json?v=2").then(r=>r.json()).catch(()=>({}))]).then(([d,dict,au,wd])=>{(Array.isArray(wd)?wd:Object.keys(wd||{})).forEach(k=>WORDS[k.toLowerCase()]=1);
   DATA=d;DICT=dict;AUD=au||{};
   DATA.units.forEach(u=>u.vocab.forEach(v=>{const k=v.w.toLowerCase();VI[k]=v.vi;const first=k.split(/\s+/)[0];if(!VI[first]&&k.split(/\s+/).length===1)VI[first]=v.vi}));
   addEventListener("hashchange",route);route();
