@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2445c9">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="IELTS 7.5">
+<meta name="apple-mobile-web-app-title" content="IeltsTo">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<title>Lộ trình IELTS 7.5</title>
+<title>IeltsTo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Noto+Sans+Mono:wght@400;600&display=swap">
 <style>
@@ -498,7 +498,7 @@ mark.uh mark.ev,mark.ev mark.uh{background:inherit}
 
 <header class="top">
   <div class="top-in wrap">
-    <a class="brand" href="#tong-quan"><b>IELTS 6.5 → 7.5</b><span class="band">Academic</span></a>
+    <a class="brand" href="#tong-quan"><b>IeltsTo</b><span class="band">Academic</span></a>
     <nav class="nav" aria-label="Mục chính">
       <a href="#tong-quan" data-nav="tong-quan">Tổng quan</a>
       <a href="#giao-an" data-nav="giao-an">Giáo án 12 tuần</a>
@@ -1829,7 +1829,7 @@ function renderWho(){const el=$("#who");if(!el)return;el.innerHTML="";
 function showLogin(mode){
   let box=$("#login");if(!box){box=document.createElement("div");box.id="login";box.className="loginwrap";document.body.append(box)}
   const T={in:"Đăng nhập",up:"Tạo tài khoản",forgot:"Quên mật khẩu",reset:"Đặt mật khẩu mới"};
-  box.innerHTML=`<div class="logincard" role="dialog" aria-label="${T[mode]}"><div class="eyebrow">IELTS 6.5 → 7.5</div><h2 class="h2">${T[mode]}</h2>
+  box.innerHTML=`<div class="logincard" role="dialog" aria-label="${T[mode]}"><div class="eyebrow">IeltsTo</div><h2 class="h2">${T[mode]}</h2>
     ${mode==="in"||mode==="up"?`<div class="row ltabs"><button class="btn sm ${mode==="in"?"pri":""}" data-lm="in">Đăng nhập</button><button class="btn sm ${mode==="up"?"pri":""}" data-lm="up">Tạo tài khoản</button></div>`:""}
     ${mode==="up"?`<label>Tên hiển thị<input class="lin" id="lName" autocomplete="name"></label>`:""}
     ${mode!=="reset"?`<label>Email<input class="lin" id="lEmail" type="email" autocomplete="email"></label>`:""}
