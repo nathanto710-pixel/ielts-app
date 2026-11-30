@@ -475,6 +475,13 @@ mark.uh mark.ev,mark.ev mark.uh{background:inherit}
 .rec.on .rbtn{background:#d92d20;color:#fff;border-color:#d92d20}
 .rec.on .rstat{color:#d92d20;font-weight:700}
 
+.aplay{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.aplay .abar{flex:1 1 140px;min-width:120px;height:14px;background:var(--line,#e3e6ee);border-radius:999px;position:relative;cursor:pointer;touch-action:none}
+.aplay .abar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent,#2f6fed);border-radius:999px;pointer-events:none}
+.aplay .atime{min-width:78px;font-variant-numeric:tabular-nums}
+.ttsdock{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:85;background:#1d2433;color:#fff;border-radius:999px;padding:7px 8px 7px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px}
+.ttsdock button{background:#fff;color:#1d2433;border:none;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
+
 .loginwrap{position:fixed;inset:0;z-index:80;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:16px}
 .logincard{background:var(--paper);border-radius:16px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .logincard label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
@@ -542,11 +549,19 @@ function say(text,{lang="en-GB",rate=0.95}={}){
   sayTTS(text,lang,rate)}
 function sayTTS(text,lang,rate){
   if(!("speechSynthesis" in window)){toast("Trình duyệt này không hỗ trợ đọc to. Thử Chrome hoặc Safari.");return}
-  speechSynthesis.cancel();
+  speechSynthesis.cancel();stopAudio();
   const u=new SpeechSynthesisUtterance(spokenText(text));u.lang=lang;u.rate=Math.min(rate,0.9);
   const v=pickVoice(lang);if(v)u.voice=v;
+  if(String(text).length>40){ttsDock(true,()=>sayTTS(text,lang,rate));u.onend=u.onerror=()=>{if(ttsDock.u===u)ttsDock(false)};ttsDock.u=u}else ttsDock(false);
   speechSynthesis.speak(u);
 }
+const ttsEl=document.createElement("div");ttsEl.className="ttsdock";ttsEl.hidden=true;document.body.appendChild(ttsEl);
+function ttsDock(on,again){if(!on){ttsEl.hidden=true;ttsDock.u=null;return}ttsDock.again=again;
+  ttsEl.innerHTML='<span>🔊 Đang đọc</span><button type="button" data-tt="tog">❚❚ Dừng</button><button type="button" data-tt="again">↺ Đọc lại</button><button type="button" data-tt="x" aria-label="Tắt">✕</button>';ttsEl.hidden=false}
+ttsEl.addEventListener("click",e=>{const b=e.target.closest("[data-tt]");if(!b)return;const k=b.dataset.tt;
+  if(k==="tog"){if(speechSynthesis.paused){speechSynthesis.resume();b.textContent="❚❚ Dừng"}else{speechSynthesis.pause();b.textContent="▶ Nghe tiếp"}}
+  if(k==="again"&&ttsDock.again)ttsDock.again();
+  if(k==="x"){speechSynthesis.cancel();ttsDock(false)}});
 function toast(msg){const t=document.createElement("div");t.textContent=msg;t.style.cssText="position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;z-index:60;font-size:14px;max-width:90vw";document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
 /* ---------------- dictionary ---------------- */
@@ -799,7 +814,7 @@ function toggleSave(w){const s=saved();if(s[w])delete s[w];else s[w]={box:1,due:
 const app=$("#app");
 function setNav(key){$$(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.nav===key))}
 function route(){
-  hideDict(); if("speechSynthesis" in window)speechSynthesis.cancel(); stopTimers(); stopAudio();
+  hideDict(); if("speechSynthesis" in window)speechSynthesis.cancel(); ttsDock(false); stopTimers(); stopAudio();
   const h=location.hash.replace("#","")||"tong-quan";
   const m=h.match(/^tuan-(\d+)$/);
   if(m){setNav("tuan");renderWeek(+m[1]);}
@@ -1013,10 +1028,10 @@ function renderWeek(n){
 
   // 5 dictation
   h+=`<section class="stack" data-sk="L" id="s-listen" style="gap:12px">${secHead(n,"listen",6,"Listening: chép chính tả","nghe tối đa 3 lần rồi mới xem đáp án")}
-    <p class="note">Bấm nghe, gõ lại chính xác từng từ (kể cả số, đuôi -s, -ed). Đây là cách luyện nghe chi tiết mà IDP khuyên dùng. Mỗi câu một giọng khác nhau. Luyện thêm đề ở tab Đề luyện và đề chính thức của British Council, IDP.</p>
+    <p class="note">Bấm nghe, gõ lại chính xác từng từ (kể cả số, đuôi -s, -ed). Câu dài thì bấm ❚❚ Dừng để gõ kịp, ↺ 3s để nghe lại khúc vừa rồi, hoặc kéo thanh thời gian; đang gõ thì phím Esc cũng dừng/nghe tiếp. Đây là cách luyện nghe chi tiết mà IDP khuyên dùng. Mỗi câu một giọng khác nhau. Luyện thêm đề ở tab Đề luyện và đề chính thức của British Council, IDP.</p>
     <div class="row"><span class="note">Giọng:</span><select class="gap" id="dLang" style="min-width:90px"><option value="file">Audio thu sẵn (Anh, Úc, Mỹ)</option><option value="en-GB">Giọng trình duyệt: Anh</option><option value="en-AU">Úc</option><option value="en-US">Mỹ</option></select>
     <span class="note">Tốc độ:</span><select class="gap" id="dRate" style="min-width:90px"><option value="0.8">Chậm</option><option value="0.95" selected>Bình thường</option><option value="1.1">Nhanh</option></select></div>
-    <ol class="q">${u.dictation.map((d,i)=>`<li><div class="row"><button class="btn sm" data-dict="${i}">${SPK.replace('aria-hidden','style="width:16px;height:16px;vertical-align:-3px" aria-hidden')} Nghe</button><span class="note" data-cnt="${i}">0/3 lần</span></div>
+    <ol class="q">${u.dictation.map((d,i)=>`<li><div class="row"><button class="btn sm" data-dict="${i}">${SPK.replace('aria-hidden','style="width:16px;height:16px;vertical-align:-3px" aria-hidden')} Nghe</button><span class="note" data-cnt="${i}">0/3 lần</span></div><div data-dbar="${i}"></div>
       <textarea rows="2" data-dtext="${i}" aria-label="Câu ${i+1}" autocapitalize="off" spellcheck="false" placeholder="Gõ câu bạn nghe được..."></textarea><div class="diff" data-dout="${i}"></div></li>`).join("")}</ol>
     <p class="note" style="margin:6px 0">Số viết bằng chữ hay chữ số đều được (8.15 = 8:15 = eight fifteen, $320 = 320 dollars). Không tính hoa/thường, dấu câu, Anh/Mỹ (centre/center). Cách viết chuẩn IELTS: dùng chữ số, giờ 8.15 am, tiền $4,750.</p>
     <details class="morebox"><summary>Transcript cả bài (mở sau khi đã nghe và chép xong)</summary><ol class="q" style="margin-top:8px">${u.dictation.map(d=>`<li>${esc(d)}</li>`).join("")}</ol></details>
@@ -1054,7 +1069,7 @@ function renderWeek(n){
   $$("[data-done]").forEach(c=>c.addEventListener("change",()=>{markDone(n,c.dataset.done,c.checked);const r=$(".rail");if(r)r.outerHTML=rail(n)}));
   const sa=$("[data-saveall]"); sa&&sa.addEventListener("click",()=>{const s=saved();u.vocab.forEach(v=>{if(!s[v.w])s[v.w]={box:1,due:Date.now()}});store.set("saved",s);toast("Đã lưu 16 từ vào tab Từ vựng")});
   const counts={};
-  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=7",rate<0.9?0.8:rate>1?1.1:1)}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
+  $$("[data-dict]").forEach(b=>b.addEventListener("click",()=>{const i=b.dataset.dict;counts[i]=(counts[i]||0)+1;$(`[data-cnt="${i}"]`).textContent=counts[i]+"/3 lần";const lang=$("#dLang").value,rate=+$("#dRate").value,a=(AUD.dict||{})[`dict-w${String(n).padStart(2,"0")}-${i}`];if(lang==="file"&&a){playClip(a.file+"?v=7",rate<0.9?0.8:rate>1?1.1:1,$(`[data-dbar="${i}"]`))}else say(u.dictation[i],{lang:lang==="file"?"en-GB":lang,rate})}));
   $$("[data-check]").forEach(b=>b.addEventListener("click",()=>{check(b.dataset.check,u,n);const c=store.get("uchk:"+n,[]);if(!c.includes(b.dataset.check)){c.push(b.dataset.check);store.set("uchk:"+n,c)}}));
   // keep every answer typed in this unit, so going back to an earlier step shows it again
   {const UA="uans:"+n,ua=store.get(UA,{});
@@ -1376,7 +1391,24 @@ const BANDS={L:[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],
 const toBand=(k,s)=>BANDS[k].find(([m])=>s>=m)[1];
 function loadTests(){return TESTS?Promise.resolve(TESTS):fetch("tests.json?v=9").then(r=>r.json()).then(t=>{TESTS=t;[...t.listening,...t.reading].forEach(x=>(x.vocab||[]).forEach(v=>{const k=v.w.toLowerCase();if(!VI[k])VI[k]=v.vi}));return t})}
 function stopAudio(){if(curAudio){curAudio.pause();curAudio=null}}
-function playClip(src,rate){stopAudio();const a=new Audio(src);a.playbackRate=rate||1;curAudio=a;a.play().catch(()=>toast("Không phát được audio. Thử bấm lại."))}
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!e.target.closest||!e.target.closest("[data-dtext]"))return;
+  const box=e.target.closest("li");const h=box&&box.querySelector("[data-dbar]");
+  if(h&&h._audio){e.preventDefault();const a=h._audio;if(a.paused){if(curAudio!==a){stopAudio();curAudio=a}a.play().catch(()=>{})}else a.pause();return}
+  if("speechSynthesis" in window&&(speechSynthesis.speaking||speechSynthesis.paused)){e.preventDefault();speechSynthesis.paused?speechSynthesis.resume():speechSynthesis.pause()}});
+function playClip(src,rate,host){stopAudio();if("speechSynthesis" in window)speechSynthesis.cancel();ttsDock(false);const a=new Audio(src);a.playbackRate=rate||1;curAudio=a;if(host)playerBar(host,a);a.play().catch(()=>toast("Không phát được audio. Thử bấm lại."))}
+/* small player: pause/resume, back 3 seconds, tap or drag the bar to jump */
+function playerBar(host,a){
+  host.innerHTML=`<div class="aplay"><button type="button" class="btn sm" data-ap="tog" aria-label="Tạm dừng">❚❚ Dừng</button><button type="button" class="btn sm" data-ap="back" aria-label="Lùi 3 giây">↺ 3s</button><div class="abar" role="slider" aria-label="Vị trí audio" tabindex="0"><i></i></div><span class="note atime">0:00</span></div>`;
+  const tog=host.querySelector('[data-ap="tog"]'),bar=host.querySelector(".abar"),fill=bar.firstChild,tm=host.querySelector(".atime");
+  const upd=()=>{fill.style.width=(a.duration?100*a.currentTime/a.duration:0)+"%";tm.textContent=`${fmt(a.currentTime)} / ${fmt(a.duration)}`;tog.textContent=a.paused?(a.ended?"▶ Nghe lại":"▶ Nghe tiếp"):"❚❚ Dừng"};
+  ["timeupdate","play","pause","ended","loadedmetadata"].forEach(e=>a.addEventListener(e,upd));
+  const own=()=>{if(curAudio!==a){stopAudio();curAudio=a}};
+  tog.addEventListener("click",()=>{if(a.paused){own();if(a.ended)a.currentTime=0;a.play().catch(()=>{})}else a.pause()});
+  host.querySelector('[data-ap="back"]').addEventListener("click",()=>{a.currentTime=Math.max(0,a.currentTime-3);if(a.paused){own();a.play().catch(()=>{})}});
+  const seek=e=>{const r=bar.getBoundingClientRect();if(a.duration)a.currentTime=Math.min(a.duration,Math.max(0,a.duration*(e.clientX-r.left)/r.width))};
+  bar.addEventListener("pointerdown",e=>{seek(e);bar.setPointerCapture(e.pointerId);const mv=ev=>seek(ev),up=()=>{bar.removeEventListener("pointermove",mv);bar.removeEventListener("pointerup",up)};bar.addEventListener("pointermove",mv);bar.addEventListener("pointerup",up)});
+  bar.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")a.currentTime=Math.max(0,a.currentTime-2);if(e.key==="ArrowRight")a.currentTime=Math.min(a.duration||0,a.currentTime+2)});
+  host._audio=a;upd()}
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const findTest=id=>TESTS&&[...TESTS.listening,...TESTS.reading].find(x=>x.id===id);
 
